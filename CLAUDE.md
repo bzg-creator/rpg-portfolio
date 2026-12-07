@@ -1,0 +1,57 @@
+# Личное RPG-портфолио
+
+- Рабочая папка проекта — `My_road`. Все правки и артефакты проекта храни внутри неё.
+- Портфолио — пиксельная RPG с видом сверху. Посетитель исследует деревню, заходит в здания, чтобы посмотреть проекты, и может пройти тренировочный бой на арене.
+- React и TypeScript отвечают за интерфейс и карточки проектов. Phaser отвечает за игровой мир, движение, переходы и бой.
+- В игре есть площадь, банк с карточкой финтех-проекта, тренировочная арена со слизнем и общий цикл дня и ночи.
+- Перед работой прочитай `PROGRESS.md`. Обновляй его по мере завершения задач.
+
+## Запуск
+
+- `npm install`, затем `npm run dev` → http://localhost:5180 (порт строгий). Сборка: `npm run build`, просмотр сборки: `npm run preview` → http://localhost:4173.
+- Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL). `e2e/portfolio.spec.ts:10` иногда падает по таймингу клавиш: перезапусти его отдельно.
+- `vite.config.ts` ищет зависимости только от `index.html` (`optimizeDeps.entries`): HTML-файлы в `work/` не трогают сборку.
+
+## Лендинг «стол → дисплей → деревня»
+
+Первый экран: слева заголовок «Bekzhan’s Portfolio» и кнопки «Смотреть проекты» / «Войти в деревню», справа ноутбук на столе. Клик «Открыть ноутбук» — камера обходит стол сзади к экрану, клик «Открыть сайт» — подъезд к дисплею и вход в игру. Подробная история — в `PROGRESS.md` (разделы v3–v3.4).
+
+- Навигация: в игре «К рабочему столу» (`src/site/GameApp.tsx`, класс `desk-btn`) возвращает на лендинг к переднему виду, фокус на «Открыть сайт». За столом вторичная кнопка «Вид сзади» (`Landing.tsx`, `.hero__back`) — та же дуга обратно (`DeskWorld.turnToBack()`, `StaticDesk.turnBack()`, вид `returning`), затем фокус на «Открыть ноутбук». Логотип «Мой путь» тоже возвращает в начало: прокрутка наверх и вид сзади. Связь лендинга со сценой — счётчик `backSignal`.
+- Проверка круга на реальном GPU: `node scripts/desk-loop.mjs [--mobile] [--lite]` (снимки в `e2e-artifacts/screenshots/loop-*`).
+
+- 3D-сцена (three.js): `src/landing/DeskWorld.ts`, React-обёртка `DeskStage.tsx`, кривые `easing.ts`.
+  - Облёт: `ORBIT_MS = 4500`, кривая `orbitEase = cruise(0.14, 0.24)` — мягкий разгон, ровная скорость в середине, плавная остановка. Дуга считается вокруг экрана ноутбука (`orbitPose`), поэтому вращение на глаз ровное. Темп меняй только через `ORBIT_MS` и доли разгона/торможения.
+  - Подъезд к экрану: `DOLLY_MS = 1500`, только по второму клику. «Открыть сайт» появляется после остановки облёта (`data-view="front"`).
+- Облегчённый режим (без three.js): `src/landing/StaticDesk.tsx`, три снимка `public/landing/lite/{wide,narrow}-{back,side,front}.jpg` + `lite.json`, пересъёмка — `node scripts/capture-previews.mjs`. Переход ≈3,2 с (`SIDE_IN_MS`, `FRONT_AT_MS`, `FRONT_IN_MS`). Включается без WebGL, при Save-Data, на слабом устройстве, переключателем «Облегчённый режим» или `?lite`; `?full` — принудительно 3D. Снимки сняты по старой дуге (до переноса центра на экран) — при случае переснять.
+- Облёт (в обе стороны) показывается всем, и при `prefers-reduced-motion: reduce` тоже: так решил владелец сайта (2026-12-07). Reduced motion по-прежнему убирает подъезд к экрану и сокращает затухания текста. В Windows reduce включается, когда выключены «Эффекты анимации»; проверка в консоли: `matchMedia('(prefers-reduced-motion: reduce)').matches`.
+- Замер облёта на реальном GPU (при запущенном `npm run dev`): `node scripts/measure-orbit.mjs [--mobile] [--lite] [--video]` — время от клика до старта и остановки, скорость по полусекундам, второй клик. Видео — в `e2e-artifacts/video/`. Не запускай замер параллельно с e2e: загрузка машины даёт долгие кадры и искажает темп.
+- Контент — из резюме владельца (Bekzhan Zaiyr, Full-Stack Developer): `src/data/profile.ts` (роль, о себе, опыт, навыки, образование, курсы, контакты) и `src/data/projects.ts` (FinTech Expense Analyser — банк, Taxi Booking Platform — мастерская, дверь мастерской открывает кейс). Тексты сайта — по-русски, без длинных тире. Телефон из резюме на сайт не выводится. Ссылка «GitHub» у такси ведёт на профиль: точного репозитория в резюме нет.
+- Шрифты: заголовки — Playfair Display (`@fontsource-variable/playfair-display`, OFL, латиница и кириллица), текст и кнопки — Inter, игровые таблички — Press Start 2P. Coves не подключён (сайт автора закрыт CAPTCHA, лицензию не проверить).
+
+## Агенты Claude Code
+
+Используй определения из `.claude/agents/`. Запускай проверки по командам приложения и ограничивай их область файлами портфолио. `ecc/` и `work/ecc/` содержат исходники стороннего инструмента. Для браузерных тестов используй локальный экземпляр приложения и сохраняй артефакты в `My_road`.
+
+- `planner` — план реализации игровых сцен и связки Phaser с React.
+- `typescript-reviewer` — ревью TypeScript-кода и проверки типов.
+- `react-reviewer` — ревью React-компонентов, хуков и доступности карточек.
+- `build-error-resolver` — исправление ошибок типов и сборки.
+- `e2e-runner` — проверка пользовательских сценариев в браузере.
+
+## Референсы
+
+- [StackOverlord: Developer Quest](https://github.com/AlexHervas/stackoverlord-developer-quest) — пример пиксельного портфолио с Phaser, React-карточками и отдельной ареной. Смотри `GameCanvas.tsx`, `PortfolioModal.tsx` и `HubScene.ts`.
+- [RPG Field](https://github.com/challanger/rpg-topdown) — пример организации дверей, точек входа и выхода в Tiled. Изучи устройство карт и реализуй свою логику переходов.
+- [Mehmet’s Village](https://github.com/xenitV1/mehmet-3d-portfolio) — визуальный референс для навигации по портфолио через здания.
+- [Legend of the Wispguard](https://github.com/devshareacademy/phaser-zelda-like-tutorial) — пример движения, ближнего боя и реакции на попадание в Phaser 3.
+- [Официальный шаблон React и Phaser](https://github.com/phaserjs/template-react-ts) — пример моста событий между React и Phaser. В `main` указан Phaser 4. Для Phaser 3 используй схему интеграции и проверяй совместимость API.
+- [free-for-dev](https://github.com/ripienaar/free-for-dev#web-hosting) — каталог для подбора хостинга статической сборки Vite. Условия бесплатного тарифа сверяй в документации провайдера перед выбором.
+
+## Ассеты
+
+Проверяй лицензию кода и ассетов отдельно. Для портфолио используй свою карту и собственный интерфейс.
+
+- Основной стиль — StarterVillage (TheTogi), тайлы 16 px, целочисленный зум. Слизень — Top-Down Monsters LITE (Tiny Tileset). Новые спрайты дорисовывай в палитре StarterVillage.
+- Исходные наборы с лицензиями лежат в `asset-packs/`: `starter-village/` (`LICENSE.txt`, `tile_names.json`, `metadata.json`), `top-down-monsters-lite/` (лицензия в `README.md`), `kenney-tiny-town/` (CC0, `License.txt`, `Tilesheet.txt`), `duck-hue-animated-pack/` (лицензии нет — не использовать без её проверки). Kenney в игре не используется: другой стиль контура.
+- `public/assets/` содержит только то, что загружает игра. Не правь его вручную: добавляй ассеты в `scripts/build_assets.py` и запускай `npm run assets` — скрипт пересоберёт папку и `src/game/asset-manifest.json`. Структура и происхождение ассетов описаны в `README.md`.
+- Лицензии StarterVillage и Tiny Tileset запрещают распространять сами ассеты: публикуй только собранную игру, `asset-packs/` не выкладывай в открытый репозиторий.

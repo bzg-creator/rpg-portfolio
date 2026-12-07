@@ -1,0 +1,14 @@
+node_modules
+dist
+*.log
+e2e-artifacts/
+asset-packs/
+public/assets/
+ecc/
+work/ecc/
+references/
+chess-trainer/
+.claude/settings.local.json
+.taste-skill/
+.claude/skills/
+work/

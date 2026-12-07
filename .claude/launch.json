@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "portfolio-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5180 },
+    { "name": "portfolio-preview", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview"], "port": 4173 },
+    { "name": "chess-trainer", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "chess-trainer", "run", "dev"], "port": 5190 }
+  ]
+}

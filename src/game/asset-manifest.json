@@ -1,0 +1,261 @@
+{
+  "buildings/arena-gate": {
+    "url": "assets/buildings/arena-gate.png"
+  },
+  "buildings/bank": {
+    "url": "assets/buildings/bank.png"
+  },
+  "buildings/bank-door": {
+    "url": "assets/buildings/bank-door.png",
+    "fw": 18,
+    "fh": 22
+  },
+  "buildings/house-green": {
+    "url": "assets/buildings/house-green.png"
+  },
+  "buildings/house-red": {
+    "url": "assets/buildings/house-red.png"
+  },
+  "buildings/library": {
+    "url": "assets/buildings/library.png"
+  },
+  "buildings/market-stall": {
+    "url": "assets/buildings/market-stall.png"
+  },
+  "buildings/well": {
+    "url": "assets/buildings/well.png"
+  },
+  "buildings/workshop": {
+    "url": "assets/buildings/workshop.png"
+  },
+  "characters/banker": {
+    "url": "assets/characters/banker.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/butterflies": {
+    "url": "assets/characters/butterflies.png",
+    "fw": 8,
+    "fh": 8
+  },
+  "characters/cat": {
+    "url": "assets/characters/cat.png",
+    "fw": 16,
+    "fh": 16
+  },
+  "characters/chicken": {
+    "url": "assets/characters/chicken.png",
+    "fw": 16,
+    "fh": 16
+  },
+  "characters/elder": {
+    "url": "assets/characters/elder.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/hero": {
+    "url": "assets/characters/hero.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/villager": {
+    "url": "assets/characters/villager.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "fx/campfire": {
+    "url": "assets/fx/campfire.png",
+    "fw": 24,
+    "fh": 26
+  },
+  "fx/chimney-smoke": {
+    "url": "assets/fx/chimney-smoke.png",
+    "fw": 14,
+    "fh": 24
+  },
+  "fx/glow": {
+    "url": "assets/fx/glow.png"
+  },
+  "fx/lamp-post": {
+    "url": "assets/fx/lamp-post.png",
+    "fw": 12,
+    "fh": 34
+  },
+  "fx/wall-torch": {
+    "url": "assets/fx/wall-torch.png",
+    "fw": 8,
+    "fh": 16
+  },
+  "monsters/slime": {
+    "url": "assets/monsters/slime.png",
+    "fw": 32,
+    "fh": 32
+  },
+  "nature/bush-berries": {
+    "url": "assets/nature/bush-berries.png",
+    "fw": 22,
+    "fh": 16
+  },
+  "nature/bush-flowers-pink": {
+    "url": "assets/nature/bush-flowers-pink.png",
+    "fw": 24,
+    "fh": 16
+  },
+  "nature/bush-flowers-yellow": {
+    "url": "assets/nature/bush-flowers-yellow.png",
+    "fw": 24,
+    "fh": 16
+  },
+  "nature/bush-green": {
+    "url": "assets/nature/bush-green.png",
+    "fw": 22,
+    "fh": 16
+  },
+  "nature/flowers-blue": {
+    "url": "assets/nature/flowers-blue.png",
+    "fw": 18,
+    "fh": 14
+  },
+  "nature/flowers-mixed": {
+    "url": "assets/nature/flowers-mixed.png",
+    "fw": 18,
+    "fh": 14
+  },
+  "nature/lily-pad": {
+    "url": "assets/nature/lily-pad.png"
+  },
+  "nature/lily-pad-flower": {
+    "url": "assets/nature/lily-pad-flower.png"
+  },
+  "nature/log-pile": {
+    "url": "assets/nature/log-pile.png"
+  },
+  "nature/mushrooms-red": {
+    "url": "assets/nature/mushrooms-red.png"
+  },
+  "nature/reeds": {
+    "url": "assets/nature/reeds.png",
+    "fw": 18,
+    "fh": 14
+  },
+  "nature/rock-large": {
+    "url": "assets/nature/rock-large.png"
+  },
+  "nature/rock-mossy": {
+    "url": "assets/nature/rock-mossy.png"
+  },
+  "nature/stump": {
+    "url": "assets/nature/stump.png"
+  },
+  "nature/tall-grass-a": {
+    "url": "assets/nature/tall-grass-a.png",
+    "fw": 18,
+    "fh": 14
+  },
+  "nature/tall-grass-b": {
+    "url": "assets/nature/tall-grass-b.png",
+    "fw": 18,
+    "fh": 14
+  },
+  "nature/tree-apple": {
+    "url": "assets/nature/tree-apple.png",
+    "fw": 46,
+    "fh": 57
+  },
+  "nature/tree-oak": {
+    "url": "assets/nature/tree-oak.png",
+    "fw": 42,
+    "fh": 52
+  },
+  "nature/tree-oak-large": {
+    "url": "assets/nature/tree-oak-large.png",
+    "fw": 50,
+    "fh": 62
+  },
+  "nature/tree-pine": {
+    "url": "assets/nature/tree-pine.png",
+    "fw": 32,
+    "fh": 54
+  },
+  "nature/tree-pine-large": {
+    "url": "assets/nature/tree-pine-large.png",
+    "fw": 38,
+    "fh": 64
+  },
+  "nature/tree-round-autumn": {
+    "url": "assets/nature/tree-round-autumn.png",
+    "fw": 42,
+    "fh": 52
+  },
+  "nature/tree-round-blossom": {
+    "url": "assets/nature/tree-round-blossom.png",
+    "fw": 42,
+    "fh": 52
+  },
+  "props/barrel": {
+    "url": "assets/props/barrel.png"
+  },
+  "props/barrel-apples": {
+    "url": "assets/props/barrel-apples.png"
+  },
+  "props/bench": {
+    "url": "assets/props/bench.png"
+  },
+  "props/cart": {
+    "url": "assets/props/cart.png"
+  },
+  "props/chest-open": {
+    "url": "assets/props/chest-open.png",
+    "fw": 18,
+    "fh": 18
+  },
+  "props/counter": {
+    "url": "assets/props/counter.png"
+  },
+  "props/crate": {
+    "url": "assets/props/crate.png"
+  },
+  "props/fence-h": {
+    "url": "assets/props/fence-h.png"
+  },
+  "props/fence-post": {
+    "url": "assets/props/fence-post.png"
+  },
+  "props/fence-v": {
+    "url": "assets/props/fence-v.png"
+  },
+  "props/flower-pot-red": {
+    "url": "assets/props/flower-pot-red.png"
+  },
+  "props/hay-bale": {
+    "url": "assets/props/hay-bale.png"
+  },
+  "props/notice-board": {
+    "url": "assets/props/notice-board.png"
+  },
+  "props/rug": {
+    "url": "assets/props/rug.png"
+  },
+  "props/sack-grain": {
+    "url": "assets/props/sack-grain.png"
+  },
+  "props/scarecrow": {
+    "url": "assets/props/scarecrow.png"
+  },
+  "props/signpost": {
+    "url": "assets/props/signpost.png"
+  },
+  "props/woodpile": {
+    "url": "assets/props/woodpile.png"
+  },
+  "tiles/ground": {
+    "url": "assets/tiles/ground.png",
+    "fw": 16,
+    "fh": 16
+  },
+  "tiles/water": {
+    "url": "assets/tiles/water.png",
+    "fw": 16,
+    "fh": 16
+  }
+}
