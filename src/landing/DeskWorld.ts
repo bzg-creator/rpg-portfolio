@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { bezier, DOLLY_EASE, orbitEase } from './easing';
 import { drawScreen, type ScreenAssets } from './screen';
+import { createChessSet, type ChessSet } from './chessSet';
 
 /**
  * Рабочий стол в сумерках. Главный объект — ноутбук 15,6″ (CC0, Innerscene, public/landing/models/laptop.glb):
@@ -12,11 +13,15 @@ import { drawScreen, type ScreenAssets } from './screen';
  *
  * Где что менять:
  *  - ракурсы — POSE_BACK / POSE_FRONT ниже, подъезд к экрану — coverPose();
- *  - темп — ORBIT_MS / DOLLY_MS, кривые — orbitEase / DOLLY_EASE (easing.ts);
+ *  - темп — ORBIT_MS / DOLLY_MS / CHESS_MS / PAWN_MS, кривые — orbitEase / DOLLY_EASE (easing.ts);
+ *  - крупный план доски — chessPose();
  *  - модель — MODEL_URL (заменяемый файл), содержимое экрана — screen.ts.
  */
-/** turning — облёт к экрану, returning — тот же облёт обратно, к крышке. */
-export type DeskView = 'back' | 'turning' | 'front' | 'returning' | 'entering';
+/**
+ * turning — облёт к экрану, returning — тот же облёт обратно, к крышке,
+ * chess — подлёт к доске и ход пешки перед переходом на сайт тренера.
+ */
+export type DeskView = 'back' | 'turning' | 'front' | 'returning' | 'entering' | 'chess';
 
 interface Pose {
   /** Угол орбиты от +Z вокруг вертикали, радианы. */
@@ -32,6 +37,15 @@ const BASE = import.meta.env.BASE_URL;
 export const MODEL_URL = `${BASE}landing/models/laptop.glb`;
 
 const DESK_TOP = 0.75;
+/**
+ * Шахматы справа за ноутбуком: видны и сзади, и после облёта, не закрывают экран (экран ±0,18 м по X, шахматы правее).
+ * CHESS_SQUARE — клетка 2,45 см, доска ≈21 см с рамкой (было 2,1 см, +17%): дорожный набор рядом с 15,6″ ноутбуком.
+ * Доска и фигуры масштабируются вместе (createChessSet). Центр сдвинут вправо-назад ровно настолько,
+ * чтобы набор не задевал корпус ноутбука (зазор проверен по габаритам модели, см. PROGRESS.md, v3.6).
+ */
+const CHESS_POS = new THREE.Vector3(0.335, DESK_TOP, -0.285);
+const CHESS_YAW = -0.42;
+const CHESS_SQUARE = 0.0245;
 
 /** Экран модели (меш Screen): углы снаружи стекла, см. asset-packs/innerscene-laptop. */
 const SCREEN = {
@@ -70,12 +84,17 @@ const POSE_FRONT: Pose = {
 };
 
 /**
- * Облёт: одна дуга за 4,5 с. Медленно и ровно, чтобы успеть разглядеть крышку, бок ноутбука, край стола
- * и только потом экран. Разгон ≈0,6 с, ровный ход ≈2,8 с, торможение ≈1,1 с (orbitEase).
+ * Облёт: одна дуга за 3,1 с. Ровно, чтобы успеть разглядеть крышку, бок ноутбука и край стола.
+ * Разгон ≈0,43 с, ровный ход ≈1,9 с, торможение ≈0,75 с (orbitEase). Часы анимации идут с клика (anim.last).
  */
-const ORBIT_MS = 4500;
+const ORBIT_MS = 3100;
 /** Подъезд к экрану до «экран закрыл окно»: экран растёт равномерно на глаз (расстояние — по логарифму). */
 const DOLLY_MS = 1500;
+/** Подлёт к доске по «Сыграть в шахматы»: та же кривая и логарифм расстояния, что у подъезда к экрану. */
+const CHESS_MS = 1200;
+/** Ход пешки после остановки камеры и короткая пауза на клетке перед переходом на сайт. */
+const PAWN_MS = 400;
+const PAWN_HOLD_MS = 160;
 /**
  * Самый длинный шаг анимации за кадр. Если браузер подвис (сборка шейдера, GC, загрузка игры),
  * камера продолжает с того же места, а не перескакивает вперёд. Порог — не меньше полутора средних кадров:
@@ -111,7 +130,7 @@ export class DeskWorld {
   private pointer = new THREE.Vector2();
   private parallax = new THREE.Vector2();
   private anim: {
-    kind: 'orbit' | 'dolly';
+    kind: 'orbit' | 'dolly' | 'chess';
     from: Pose;
     to: Pose;
     /** Время анимации, мс: копится по кадрам с ограничением MAX_STEP_MS. */
@@ -127,6 +146,17 @@ export class DeskWorld {
   private envRT?: THREE.WebGLRenderTarget;
   private spot?: THREE.SpotLight;
   private size = { w: 1, h: 1 };
+  /** Углы шахматного набора в мире: из них — прямоугольник доски для кнопки «Сыграть в шахматы». */
+  private chessCorners: THREE.Vector3[] = [];
+  private chess?: ChessSet;
+  /** Центр крупного плана доски (мир). */
+  private chessCenter = new THREE.Vector3();
+  /** Ход пешки: доля хода копится по кадрам, как у камеры. */
+  private pawn: { elapsed: number; last: number; done: () => void } | null = null;
+  /** Ракурс, с которого начался подлёт к доске: туда возвращаемся по «Назад» из тренера. */
+  private chessFrom: 'back' | 'front' = 'back';
+  /** Сколько раз пешка дошла до e3 (для e2e). */
+  pawnMoves = 0;
   /** Размер окна браузера — под него рисуется кадр игры на экране. */
   private viewport = { w: window.innerWidth, h: window.innerHeight };
   private wide = true;
@@ -175,6 +205,7 @@ export class DeskWorld {
     this.buildDesk();
     this.buildLamp();
     this.buildProps();
+    this.buildChess();
     this.buildReflections();
     this.drawScreen(0);
     this.applyPose();
@@ -437,7 +468,7 @@ export class DeskWorld {
       }
     });
     const saved = this.pose;
-    for (const pose of [POSE_FRONT, this.coverPose()]) {
+    for (const pose of [POSE_FRONT, this.coverPose(), this.chessPose()]) {
       this.pose = clonePose(pose);
       this.applyPose();
       this.renderer.render(this.scene, this.camera);
@@ -549,6 +580,21 @@ export class DeskWorld {
     s.add(sconce);
   }
 
+  private buildChess(): void {
+    const set = createChessSet(CHESS_SQUARE);
+    set.group.position.copy(CHESS_POS);
+    set.group.rotation.y = CHESS_YAW;
+    this.scene.add(set.group);
+    set.group.updateMatrixWorld(true);
+    this.chess = set;
+    this.chessCorners = set.corners.map((c) => set.group.localToWorld(c.clone()));
+    this.chessCenter.copy(CHESS_POS).add(new THREE.Vector3(0, set.top + CHESS_SQUARE * 0.45, 0));
+    // тёплый отсвет лампы доходит и сюда: без него тёмные фигуры сливаются с холодным столом
+    const fill = new THREE.PointLight(0xffa860, 0.22, 0.9, 2);
+    fill.position.copy(CHESS_POS).add(new THREE.Vector3(-0.22, 0.32, 0.16));
+    this.scene.add(fill);
+  }
+
   /** Отражения: снимок этой же комнаты (окно, лампа) с места посетителя — в стекле видно то, что вокруг. */
   private buildReflections(): void {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -646,6 +692,66 @@ export class DeskWorld {
     return true;
   }
 
+  /**
+   * Крупный план доски: камера сбоку от доски (со стороны вертикали h, чуть ближе к белым) и сверху под ≈40°.
+   * Видны обе армии и вся позиция; ноутбук и лампа остаются в глубине кадра, свет тот же.
+   * Расстояние — чтобы набор с фигурами целиком помещался в кадр при любом соотношении сторон.
+   */
+  private chessPose(): Pose {
+    const local = new THREE.Vector3(1, 0, 0.32).normalize();
+    const flat = local.applyAxisAngle(new THREE.Vector3(0, 1, 0), CHESS_YAW);
+    const elev = THREE.MathUtils.degToRad(40);
+    const dir = new THREE.Vector3(flat.x * Math.cos(elev), Math.sin(elev), flat.z * Math.cos(elev));
+    const vHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
+    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
+    // радиус набора в плане (рамка 8,7 клетки). Сверху под 40° доска в кадре ниже, чем её диагональ,
+    // поэтому камера ближе описанной сферы: набор с фигурами занимает около 70% меньшей стороны кадра
+    const r = 4.35 * Math.SQRT2 * CHESS_SQUARE;
+    const d = (r / Math.sin(Math.min(vHalf, hHalf))) * 0.84;
+    const pos = this.chessCenter.clone().addScaledVector(dir, d);
+    return { angle: Math.atan2(pos.x, pos.z), radius: Math.hypot(pos.x, pos.z), height: pos.y, target: this.chessCenter.clone(), shift: 0 };
+  }
+
+  /**
+   * «Сыграть в шахматы»: камера из текущего ракурса подлетает к доске (CHESS_MS), затем пешка e2 делает ход
+   * на e3 (PAWN_MS). true — всё доиграно и можно открывать сайт; false — прервано (размонтирование, сброс).
+   * Повторный вызов во время подлёта ничего не запускает.
+   */
+  async playChess(): Promise<boolean> {
+    if (this.view !== 'back' && this.view !== 'front') return false;
+    this.chessFrom = this.view;
+    this.setView('chess');
+    if (!this.opts.reducedMotion) {
+      await this.animate('chess', this.chessPose(), CHESS_MS, 0);
+      if (this.disposed || (this.view as DeskView) !== 'chess') return false;
+      this.pose = this.chessPose();
+      await new Promise<void>((done) => {
+        this.pawn = { elapsed: 0, last: performance.now(), done };
+        this.start();
+      });
+      if (this.disposed || (this.view as DeskView) !== 'chess') return false;
+      this.pawnMoves++;
+      await new Promise((r) => setTimeout(r, PAWN_HOLD_MS));
+    }
+    return !this.disposed && (this.view as DeskView) === 'chess';
+  }
+
+  /** Вернулись со страницы тренера (кэш «Назад»): пешка снова на e2, камера в том ракурсе, откуда начинали. */
+  resetChess(): void {
+    if (this.view !== 'chess') return;
+    this.finishAnim();
+    this.finishPawn();
+    this.chess?.setPawn(0);
+    this.renderer.shadowMap.needsUpdate = true;
+    this.snap(this.chessFrom);
+  }
+
+  private finishPawn(): void {
+    const p = this.pawn;
+    this.pawn = null;
+    p?.done();
+  }
+
   /** Кадр, который сейчас на канвасе, — держим его поверх, пока игра готовится. */
   captureFrame(): string {
     this.renderer.render(this.scene, this.camera);
@@ -656,13 +762,17 @@ export class DeskWorld {
    * Кадр облёта в точке e ∈ [0, 1] (0 — сзади, 1 — спереди) без смены ракурса посетителя.
    * Нужен scripts/capture-previews.mjs: из этих кадров собран облегчённый режим (StaticDesk).
    */
-  previewOrbit(e: number): { screen: { x: number; y: number; w: number; h: number }; hint: { x: number; y: number } } {
+  previewOrbit(e: number): {
+    screen: { x: number; y: number; w: number; h: number };
+    hint: { x: number; y: number };
+    chess: { x: number; y: number; w: number; h: number };
+  } {
     this.finishAnim();
     this.parallax.set(0, 0);
     this.pose = this.orbitPose(POSE_BACK, POSE_FRONT, orbitEase(Math.min(1, Math.max(0, e))), 0.04);
     this.applyPose();
     this.renderOnce();
-    return { screen: this.screenRect(), hint: this.hintPoint() };
+    return { screen: this.screenRect(), hint: this.hintPoint(), chess: this.chessRect() };
   }
 
   snap(v: 'back' | 'front'): void {
@@ -686,7 +796,7 @@ export class DeskWorld {
     a?.done();
   }
 
-  private animate(kind: 'orbit' | 'dolly', to: Pose, ms: number, lift: number): Promise<void> {
+  private animate(kind: 'orbit' | 'dolly' | 'chess', to: Pose, ms: number, lift: number): Promise<void> {
     this.finishAnim();
     return new Promise((done) => {
       const ease = kind === 'orbit' ? orbitEase : bezier(DOLLY_EASE);
@@ -730,13 +840,13 @@ export class DeskWorld {
    * с постоянной «скоростью на глаз» (при линейном расстоянии он сначала почти стоит, а в конце взрывается).
    * Направление плавно поворачивается на нормаль экрана.
    */
-  private dollyPose(from: Pose, to: Pose, e: number): Pose {
-    const p0 = posePosition(from).sub(SCREEN_CENTER);
-    const p1 = posePosition(to).sub(SCREEN_CENTER);
+  private dollyPose(from: Pose, to: Pose, e: number, focus: THREE.Vector3 = SCREEN_CENTER): Pose {
+    const p0 = posePosition(from).sub(focus);
+    const p1 = posePosition(to).sub(focus);
     const d0 = p0.length();
     const d1 = p1.length();
     const dir = p0.divideScalar(d0).lerp(p1.divideScalar(d1), e).normalize();
-    const pos = SCREEN_CENTER.clone().addScaledVector(dir, d0 * Math.pow(d1 / d0, e));
+    const pos = focus.clone().addScaledVector(dir, d0 * Math.pow(d1 / d0, e));
     return {
       angle: Math.atan2(pos.x, pos.z),
       radius: Math.hypot(pos.x, pos.z),
@@ -751,17 +861,36 @@ export class DeskWorld {
     const dt = this.lastFrame ? Math.min(Math.max(0, now - this.lastFrame), maxStep) : 1000 / 60;
     const a = this.anim;
     if (a && this.view === 'entering') a.to = this.coverPose();
+    if (a && a.kind === 'chess') a.to = this.chessPose();
     if (a) {
       // на медленном устройстве кадр до клика мог длиться сотни мс — его не засчитываем в облёт
       a.elapsed += Math.min(Math.max(0, now - a.last), maxStep);
       a.last = now;
       const k = Math.min(1, a.elapsed / a.ms);
       const e = a.ease(k);
-      this.pose = a.kind === 'dolly' ? this.dollyPose(a.from, a.to, e) : this.orbitPose(a.from, a.to, e, a.lift);
+      this.pose =
+        a.kind === 'dolly'
+          ? this.dollyPose(a.from, a.to, e)
+          : a.kind === 'chess'
+            ? this.dollyPose(a.from, a.to, e, this.chessCenter)
+            : this.orbitPose(a.from, a.to, e, a.lift);
       if (k >= 1) {
         this.anim = null;
         this.pose = clonePose(a.to);
         a.done();
+      }
+    }
+    const pw = this.pawn;
+    if (pw) {
+      pw.elapsed += Math.min(Math.max(0, now - pw.last), maxStep);
+      pw.last = now;
+      const k = Math.min(1, pw.elapsed / PAWN_MS);
+      this.chess?.setPawn(k);
+      // тени статичны (autoUpdate выключен): пока пешка идёт, её тень пересчитываем каждый кадр
+      this.renderer.shadowMap.needsUpdate = true;
+      if (k >= 1) {
+        this.pawn = null;
+        pw.done();
       }
     }
     // в покое — лёгкий параллакс от курсора (только в заднем ракурсе; передний кадр стоит неподвижно)
@@ -775,7 +904,9 @@ export class DeskWorld {
     this.applyPose();
     // экран перерисовываем 10 раз в секунду, только когда он виден и камера стоит: на ходу замершие
     // жители незаметны, а заливка текстуры посреди движения — лишняя работа в кадре
-    if (this.view !== 'back' && !this.anim && now - this.lastScreenDraw > 100) {
+    // у доски экран не перерисовываем: он почти вне кадра, а первая перерисовка после заднего вида
+    // (кадр игры на canvas и загрузка текстуры) — это ~0,6 с, ход пешки встал бы на месте
+    if (this.view !== 'back' && this.view !== 'chess' && !this.anim && now - this.lastScreenDraw > 100) {
       this.lastScreenDraw = now;
       this.drawScreen(now);
     }
@@ -803,8 +934,9 @@ export class DeskWorld {
     const hHalf = (22 * Math.PI) / 180;
     this.camera.fov = Math.max(34, (2 * Math.atan(Math.tan(hHalf) / this.camera.aspect) * 180) / Math.PI);
     this.camera.updateProjectionMatrix();
-    // после изменения окна подъезд нацеливается на новое «экран закрыл окно»
+    // после изменения окна подъезд нацеливается на новое «экран закрыл окно», крупный план доски — так же
     if (this.view === 'entering' && !this.anim) this.pose = this.coverPose();
+    if (this.view === 'chess' && !this.anim) this.pose = this.chessPose();
     this.applyPose();
     this.renderOnce();
   }
@@ -854,6 +986,16 @@ export class DeskWorld {
     return this.project(LID_BACK.clone().add(new THREE.Vector3(-0.04, 0.02, 0)));
   }
 
+  /** Прямоугольник шахматного набора в CSS-пикселях канваса (кнопка «Сыграть в шахматы» встаёт рядом). */
+  chessRect(): { x: number; y: number; w: number; h: number } {
+    const pts = this.chessCorners.map((c) => this.project(c.clone()));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+
   private project(v: THREE.Vector3): { x: number; y: number } {
     const p = v.project(this.camera);
     const { w, h } = this.size;
@@ -864,6 +1006,7 @@ export class DeskWorld {
     this.disposed = true;
     this.stop();
     this.finishAnim();
+    this.finishPawn();
     const textures = new Set<THREE.Texture>();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;

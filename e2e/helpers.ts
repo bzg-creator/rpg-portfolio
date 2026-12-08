@@ -30,7 +30,7 @@ export async function openGame(page: Page, query = '') {
 }
 
 /** Ждёт, пока активна сцена key, герой создан и сцена не в переходе. */
-export async function waitScene(page: Page, key: 'Village' | 'Bank' | 'Arena') {
+export async function waitScene(page: Page, key: 'Village' | 'Bank' | 'Club' | 'Arena') {
   await page.waitForFunction((k) => {
     const s = (window as any).__portfolio?.scene;
     return !!s && s.scene.key === k && s.scene.isActive() && !!s.player && s.transitioning === false;

@@ -15,6 +15,7 @@ const BUILDING_SHOT: Record<string, { x: number; y: number }> = {
   bank: { x: 320, y: 128 },
   workshop: { x: 136, y: 184 },
   library: { x: 112, y: 338 },
+  'chess-club': { x: 472, y: 136 },
 };
 
 function shotStyle(buildingId: string): React.CSSProperties | undefined {
@@ -76,6 +77,8 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
   const [deskView, setDeskView] = useState<LiteView>(lastView);
   /** Счётчик кликов «Вид сзади»: сцена обходит стол обратно на каждое новое значение. */
   const [backSignal, setBackSignal] = useState(0);
+  /** Строка под сценой для «Сыграть в шахматы», когда рядом с доской нет места (узкий экран). */
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
 
   // Ушли в деревню — вернёмся к экрану ноутбука («К рабочему столу» и «Назад» ведут к переднему виду).
   // Вернулись — первый экран снова в окне.
@@ -109,7 +112,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
   };
 
   const toggleLite = () => {
-    if (entering) return; // экран уже раскрывается в игру
+    if (entering || deskView === 'chess') return; // экран уже раскрывается в игру или открывается тренер
     const next = !lite;
     if (lastView === 'front') onPreload(); // новая сцена смонтируется сразу перед экраном
     setLite(next);
@@ -151,7 +154,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
 
       <main>
         <section
-          className={`hero${atScreen ? ' hero--front' : ''}${entering ? ' hero--entering' : ''}${deskView === 'returning' ? ' hero--returning' : ''}${lite ? ' hero--lite' : ''}`}
+          className={`hero${atScreen ? ' hero--front' : ''}${entering ? ' hero--entering' : ''}${deskView === 'returning' ? ' hero--returning' : ''}${deskView === 'chess' ? ' hero--chess' : ''}${lite ? ' hero--lite' : ''}`}
           aria-labelledby="hero-title"
         >
           <div className="hero__copy" data-enter>
@@ -189,16 +192,17 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
 
           <div className="hero__stage">
             {!stageWanted ? null : lite ? (
-              <StaticDesk visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} backSignal={backSignal} />
+              <StaticDesk visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} backSignal={backSignal} dock={dock} />
             ) : (
               <Suspense fallback={<div className="stage stage--loading" aria-busy="true"><span>Зажигаем лампу…</span></div>}>
-                <DeskStage visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} onFallback={() => setLite(true)} backSignal={backSignal} />
+                <DeskStage visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} onFallback={() => setLite(true)} backSignal={backSignal} dock={dock} />
               </Suspense>
             )}
           </div>
+          <div ref={setDock} className="hero__dock" />
 
           {!mode.forced && (
-            <button type="button" className="lite-toggle" aria-pressed={lite} onClick={toggleLite} disabled={entering}>
+            <button type="button" className="lite-toggle" aria-pressed={lite} onClick={toggleLite} disabled={entering || deskView === 'chess'}>
               <span className="lite-toggle__switch" aria-hidden="true" />
               Облегчённый режим
             </button>

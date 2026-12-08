@@ -3,7 +3,7 @@
  *  - public/landing/village-dusk.png — вся деревня в сумерках, 1 px = 1 px мира (640×480),
  *    из неё рисуется экран ноутбука и слой входа;
  *  - public/landing/lite/{wide,narrow}-{back,side,front}.jpg + lite.json — облегчённый режим
- *    (без WebGL, Save-Data или по выбору посетителя): три ракурса стола и где на них дисплей.
+ *    (без WebGL, Save-Data или по выбору посетителя): три ракурса стола, где на них дисплей и шахматы.
  * Запуск: node scripts/capture-previews.mjs [http://localhost:5180]
  */
 import { chromium } from '@playwright/test';
@@ -63,7 +63,7 @@ const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blo
     await page.evaluate(() => window.__desk.ready);
     await page.addStyleTag({
       content:
-        '.hero__stage::after{display:none!important}.stage__hint,.stage__cta,.lite-toggle{visibility:hidden!important}' +
+        '.hero__stage::after{display:none!important}.stage__hint,.stage__cta,.stage__chess,.lite-toggle{visibility:hidden!important}' +
         '.hero__copy,.hero__front,.site-nav{visibility:hidden!important}',
     });
     const stage = page.getByTestId('desk-stage');
@@ -78,6 +78,8 @@ const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blo
       meta[set.name][name] = {
         screen: { x: f(r.screen.x / box.width), y: f(r.screen.y / box.height), w: f(r.screen.w / box.width), h: f(r.screen.h / box.height) },
         hint: { x: f(r.hint.x / box.width), y: f(r.hint.y / box.height) },
+        // шахматы на столе: поверх них в облегчённом режиме та же ссылка «Открыть шахматы»
+        chess: { x: f(r.chess.x / box.width), y: f(r.chess.y / box.height), w: f(r.chess.w / box.width), h: f(r.chess.h / box.height) },
       };
     }
     await ctx.close();

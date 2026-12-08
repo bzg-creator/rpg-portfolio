@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "assets": "python scripts/build_assets.py",
+    "check:links": "node scripts/check-dist-links.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

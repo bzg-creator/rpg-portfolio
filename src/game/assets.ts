@@ -42,7 +42,7 @@ export function createAnimations(scene: Phaser.Scene): void {
     addAnim(scene, `hero-attack-${d}`, 'characters/hero', range((row + 2) * CHAR_COLS, 4), 14, 0);
   });
   // Жители: 2 ряда на направление — ожидание (4), ходьба (6)
-  for (const who of ['banker', 'villager', 'elder']) {
+  for (const who of ['banker', 'villager', 'elder', 'coach', 'farmer', 'child']) {
     DIRS.forEach((d, i) => {
       addAnim(scene, `${who}-idle-${d}`, `characters/${who}`, range(i * 2 * CHAR_COLS, 4), 5);
       addAnim(scene, `${who}-walk-${d}`, `characters/${who}`, range((i * 2 + 1) * CHAR_COLS, 6), 9);

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Phase } from './DayNight';
 
 /** Ключи сцен Phaser. */
-export type SceneKey = 'Village' | 'Bank' | 'Arena';
+export type SceneKey = 'Village' | 'Bank' | 'Club' | 'Arena';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 export type VirtualAction = 'interact' | 'attack';

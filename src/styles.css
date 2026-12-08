@@ -583,7 +583,16 @@ kbd {
 .links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+/* адрес публикации не задан: вместо кнопки короткая пометка */
+.links__status {
+  padding: 6px 10px;
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .upcoming {

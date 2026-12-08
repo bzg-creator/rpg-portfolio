@@ -111,7 +111,7 @@ export function ProjectCard({ project: p, titled = true }: { project: Project; t
       </ul>,
     ]);
   const links = [p.code, p.demo].filter((l): l is NonNullable<typeof l> => !!l);
-  if (links.length)
+  if (links.length || p.linkStatus)
     facts.push([
       'Ссылки',
       <span className="links">
@@ -121,6 +121,11 @@ export function ProjectCard({ project: p, titled = true }: { project: Project; t
             <span className="sr-only">&nbsp;(откроется в новой вкладке)</span>
           </a>
         ))}
+        {p.linkStatus && (
+          <span className="links__status">
+            {p.linkStatus}
+          </span>
+        )}
       </span>,
     ]);
   return (

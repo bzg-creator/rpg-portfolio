@@ -76,7 +76,7 @@ export interface Trigger {
 
 export interface Label { text: string; x: number; y: number; tone: 'gold' | 'stone' | 'wood' }
 
-export type NpcKind = 'villager' | 'elder' | 'banker' | 'cat' | 'chicken' | 'butterfly';
+export type NpcKind = 'villager' | 'elder' | 'banker' | 'coach' | 'cat' | 'chicken' | 'butterfly';
 
 export interface NpcDef {
   kind: NpcKind;

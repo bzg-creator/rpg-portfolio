@@ -272,7 +272,7 @@ html.is-playing body {
 
 /* обратный облёт: камера ещё у экрана, поэтому имя возвращается во второй половине пути, не поверх дисплея */
 .hero--returning .hero__copy {
-  transition: opacity 420ms var(--l-ease-out) 2600ms, visibility 0s linear 2600ms;
+  transition: opacity 420ms var(--l-ease-out) 1800ms, visibility 0s linear 1800ms;
 }
 
 .hero--entering .hero__front {
@@ -506,6 +506,70 @@ html.is-playing body {
 .stage__hint[hidden],
 .stage__cta[hidden] {
   display: none;
+}
+
+/* ---------- «Сыграть в шахматы»: подсказка в оформлении «Открыть ноутбук», рядом с доской ---------- */
+.stage__play {
+  text-decoration: none;
+  transition: opacity 200ms var(--l-ease-out);
+}
+
+/* место ещё не выбрано (первый кадр): не мелькаем в левом верхнем углу */
+.stage__play:not([data-placed]):not(.stage__play--docked) {
+  visibility: hidden;
+}
+
+.stage__play:focus-visible {
+  outline: 2px solid var(--l-lamp);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stage__play:hover {
+    border-color: rgba(239, 232, 220, 0.5);
+  }
+}
+
+/* подлёт к доске: кнопка гаснет на месте, повторные нажатия ничего не запускают */
+.stage__play[aria-disabled="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage__play[hidden] {
+  display: none;
+}
+
+/* под сценой (узкий экран, доски нет в кадре или рядом нет места) */
+.stage__play--docked {
+  position: static;
+  transform: none;
+  will-change: auto;
+}
+
+.hero__dock {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 28px;
+  translate: -50% 0;
+}
+
+.hero__dock:empty {
+  display: none;
+}
+
+/* подлёт к доске: текст первого экрана уходит, в кадре только шахматы */
+.hero--chess .hero__copy,
+.hero--chess .hero__front,
+.hero--chess .lite-toggle {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms var(--l-ease-out), visibility 0s linear 200ms;
+}
+
+.hero--chess .hero__stage::after {
+  opacity: 0;
 }
 
 /* ---------- Облегчённый режим: три снимка стола друг над другом ---------- */
@@ -953,6 +1017,22 @@ a.card {
     display: none;
   }
 
+  /* «Сыграть в шахматы» под сценой, если рядом с доской нет места */
+  .hero__dock {
+    position: static;
+    order: 3;
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: center;
+    padding: 14px var(--l-pad) 0;
+    translate: none;
+  }
+
+  .hero--chess .hero__copy {
+    opacity: 1;
+    visibility: visible;
+  }
+
   /* строка с «Вид сзади» есть всегда (кнопка видна только за столом), поэтому под сценой ничего не прыгает */
   .lite-toggle {
     position: static;
@@ -1009,6 +1089,10 @@ a.card {
 @media (prefers-reduced-motion: reduce) {
   .stage__hint-dot {
     animation: none;
+  }
+
+  .stage__play {
+    transition: none;
   }
 
   .hero__copy,

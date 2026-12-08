@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DeskWorld, type DeskView } from './DeskWorld';
 import { StaticDesk, type EnterRequest } from './StaticDesk';
 import { loadScreenAssets } from './screen';
 import { prefersReducedMotion } from './easing';
+import { ChessPlay, chessVisible, openChessSite, placeBeside, playSize, revealStage, stageObstacles, type Rect } from './ChessPlay';
 
 interface Props {
   /** Лендинг на экране (иначе цикл рендера стоит). */
@@ -16,17 +17,26 @@ interface Props {
   onFallback?: () => void;
   /** Растёт на каждый клик «Вид сзади»: камера идёт той же дугой обратно к крышке. */
   backSignal: number;
+  /** Строка под сценой: туда уходит «Сыграть в шахматы», если рядом с доской нет места. */
+  dock: HTMLElement | null;
 }
 
 /** Интерактивная 3D-сцена стола (грузится отдельным чанком вместе с three.js). */
-export default function DeskStage({ visible, initialView, onViewChange, onEnter, onFallback, backSignal }: Props) {
+export default function DeskStage({ visible, initialView, onViewChange, onEnter, onFallback, backSignal, dock }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   /** Хост для canvas: у каждого 3D-мира свой canvas (StrictMode создаёт мир дважды). */
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hintRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
+  const chessRef = useRef<HTMLAnchorElement>(null);
+  /** Расстановка кнопок поверх сцены (задаётся при создании мира). */
+  const placeRef = useRef<() => void>(() => undefined);
+  /** Рядом с доской нет места (узкий экран, доска у края): «Сыграть в шахматы» под сценой. */
+  const [docked, setDocked] = useState(false);
   const worldRef = useRef<DeskWorld | null>(null);
+  /** Размер сцены в CSS-пикселях: обновляется при изменении размера, а не читается каждый кадр. */
+  const boxRef = useRef({ w: 1, h: 1 });
   const [view, setView] = useState<DeskView>(initialView);
   const [failed, setFailed] = useState(false);
   /** Модель ноутбука загружена — до этого сцена не показывается. */
@@ -75,6 +85,30 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
     const dbg = window as unknown as { __desk?: DeskWorld };
     if (import.meta.env.DEV) dbg.__desk = world;
 
+    // препятствия для кнопки шахмат: пересчёт при смене ракурса и размера, а в покое — не чаще раза в 0,6 с
+    let obstacles: { key: string; t: number; list: Rect[] } = { key: '', t: 0, list: [] };
+    let side: Parameters<typeof placeBeside>[4];
+    let size: { w: number; h: number } | null = null;
+    const placePlay = () => {
+      const k = chessRef.current;
+      const v = world.currentView;
+      if (v !== 'back' && v !== 'front') return; // во время подлёта кнопка стоит на месте и гаснет
+      const box = boxRef.current;
+      const now = performance.now();
+      const key = `${v},${box.w},${box.h}`;
+      if (obstacles.key !== key || now - obstacles.t > 600) {
+        obstacles = { key, t: now, list: stageObstacles(wrap, [hintRef.current, ctaRef.current], v === 'front' ? world.screenRect() : null) };
+      }
+      if (!size && k && k.offsetWidth > 0) size = playSize(k);
+      const board = world.chessRect();
+      const spot = chessVisible(board, box) ? placeBeside(board, size ?? playSize(null), box, obstacles.list, side) : null;
+      setDocked(!spot);
+      if (!spot || !k || k.classList.contains('stage__play--docked')) return;
+      side = spot.side;
+      k.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
+      k.dataset.placed = '';
+    };
+
     // HTML-кнопки следуют за ноутбуком в кадре
     const placeOverlays = () => {
       const h = hintRef.current;
@@ -87,10 +121,13 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
         const r = world.screenRect();
         c.style.transform = `translate(${Math.round(r.x + r.w / 2)}px, ${Math.round(r.y + r.h * 0.86)}px) translate(-50%, -100%)`;
       }
+      placePlay();
     };
 
+    placeRef.current = placeOverlays;
     const resize = () => {
       const r = wrap.getBoundingClientRect();
+      boxRef.current = { w: wrap.clientWidth, h: wrap.clientHeight };
       world.setSize(Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height)));
       // экран показывает кадр игры для окна такого размера
       world.setViewport(window.innerWidth, window.innerHeight);
@@ -120,6 +157,34 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
     };
     // мир создаётся один раз; ракурс дальше меняется только методами
   }, []);
+
+  // кнопка шахмат переехала (под сцену или обратно) или сменился ракурс: место выбираем сразу, не дожидаясь кадра
+  useLayoutEffect(() => {
+    placeRef.current();
+  }, [docked, view, loaded]);
+
+  // «Назад» из тренера: браузер мог вернуть страницу из кэша такой, какой она ушла, — у доски с сыгранным ходом.
+  // Возвращаем ракурс, с которого начинали, и пешку на e2: ход можно сыграть снова.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      worldRef.current?.resetChess();
+      chessRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
+  const playChess = async () => {
+    const world = worldRef.current;
+    if (!world) return;
+    const v = world.currentView;
+    if (v !== 'back' && v !== 'front') return;
+    revealStage(wrapRef.current);
+    // подлёт и ход; при reduced motion — сразу (короткое затухание текста даёт CSS)
+    const done = await world.playChess();
+    if (done && worldRef.current === world) openChessSite();
+  };
 
   // цикл рендера — только когда сцена видна
   useEffect(() => {
@@ -189,7 +254,7 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
     else onEnter({ kind: 'grow', from: { x: box.left, y: box.top, w: box.width, h: box.height } });
   };
 
-  if (failed) return <StaticDesk visible={visible} initialView={initialView} onViewChange={onViewChange} onEnter={onEnter} backSignal={backSignal} />;
+  if (failed) return <StaticDesk visible={visible} initialView={initialView} onViewChange={onViewChange} onEnter={onEnter} backSignal={backSignal} dock={dock} />;
 
 
   return (
@@ -224,8 +289,24 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
       >
         Открыть сайт <span aria-hidden="true">→</span>
       </button>
+      <ChessPlay
+        ref={chessRef}
+        hidden={(view !== 'back' && view !== 'front' && view !== 'chess') || !loaded}
+        busy={view === 'chess'}
+        docked={docked}
+        dock={dock}
+        onPlay={() => void playChess()}
+      />
       <p className="sr-only" aria-live="polite">
-        {view === 'turning' ? 'Обходим стол.' : view === 'returning' ? 'Возвращаемся к крышке ноутбука.' : view === 'front' ? 'Вы за столом. На экране деревня.' : ''}
+        {view === 'turning'
+          ? 'Обходим стол.'
+          : view === 'returning'
+            ? 'Возвращаемся к крышке ноутбука.'
+            : view === 'front'
+              ? 'Вы за столом. На экране деревня.'
+              : view === 'chess'
+                ? 'Подходим к шахматам. Сейчас откроется шахматный тренер.'
+                : ''}
       </p>
     </div>
   );

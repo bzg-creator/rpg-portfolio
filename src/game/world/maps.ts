@@ -120,6 +120,9 @@ function scatter(b: MapBuilder, density = 1): void {
 
 // ---------------------------------------------------------------- деревня
 
+/** Дверь шахматного клуба на площади (основание фасада): сюда же герой выходит из клуба. */
+export const CLUB_DOOR = { x: 472, y: 176 };
+
 export function buildVillage(): MapDef {
   const b = new MapBuilder(40, 30);
 
@@ -127,6 +130,7 @@ export function buildVillage(): MapDef {
   b.paint('path', 19, 10, 20, 12); // от крыльца банка
   b.paint('path', 14, 13, 25, 18); // площадь
   b.paint('path', 26, 15, 33, 16); // дорога на восток
+  b.paint('path', 28, 11, 30, 14); // к шахматному клубу
   b.paint('path', 33, 0, 34, 14); // к воротам арены и дальше в лес
   b.paint('path', 8, 15, 13, 16).paint('path', 8, 12, 9, 14); // к мастерской
   b.paint('path', 12, 19, 13, 22).paint('path', 6, 21, 11, 22); // к библиотеке
@@ -208,9 +212,35 @@ export function buildVillage(): MapDef {
   b.add(prop('flower-pot-red', 154, 356, { w: 8, h: 4 }));
 
   // ---- Жилые дома (северо-восток)
-  house(b, 'house-red', 408, 172, 52, 62, { windows: [[-13, -18], [17, -18]], chimney: [-16, -58] });
-  house(b, 'house-green', 470, 172, 52, 62, { windows: [[-13, -18], [17, -18]], chimney: [-16, -58] });
-  b.add(prop('barrel', 440, 174, { w: 12, h: 6 }));
+  house(b, 'house-red', 400, 172, 52, 62, { windows: [[-13, -18], [17, -18]], chimney: [-16, -58] });
+
+  // ---- Шахматный клуб (северо-восток): дорожка от восточной дороги прямо к двери
+  const CX = CLUB_DOOR.x;
+  const CY = CLUB_DOOR.y;
+  const club = getBuilding('chess-club');
+  b.add(
+    { key: 'buildings/chess-club', x: CX, y: CY, id: 'chess-club' },
+    // стены по бокам двери и над ней; ступени и проём проходимы
+    hidden(CX, CY, { body: { w: 21, h: 30, dx: -21, dy: -8 } }),
+    hidden(CX, CY, { body: { w: 21, h: 30, dx: 21, dy: -8 } }),
+    hidden(CX, CY, { body: { w: 22, h: 14, dy: -30 } }),
+    { key: 'buildings/bank-door', x: CX, y: CY - 18, id: 'club-door', frame: 0, depthBias: 22.5 },
+    hidden(CX, CY, { light: windowLight(-20, -40) }),
+    hidden(CX, CY, { light: windowLight(20, -40) }),
+    hidden(CX, CY, { light: { dx: -12, dy: -36, radius: 16, color: WARM, kind: 'lamp' } }),
+    hidden(CX, CY, { light: { dx: 12, dy: -36, radius: 16, color: WARM, kind: 'lamp' } }),
+  );
+  b.labels.push({ text: 'ШАХМАТНЫЙ КЛУБ', x: CX, y: CY - 94, tone: 'wood' });
+  b.add(lamp(CX - 30, CY + 12), lamp(CX + 30, CY + 12));
+  b.triggers.push({
+    id: 'club-door',
+    zone: { x: CX - 24, y: CY - 28, w: 48, h: 44 },
+    enter: { x: CX - 8, y: CY - 28, w: 16, h: 10 },
+    prompt: `${club?.name ?? 'Шахматный клуб'}: ${club?.blurb ?? 'проект'}`,
+    actionLabel: 'Войти',
+    action: { type: 'door', target: 'Club', spawn: 'entrance', door: 'club-door' },
+  });
+  b.spawns.club = { x: CX, y: CY + 8 };
 
   // ---- Дорога на арену: указатель, фонари и ворота с вымпелами
   const GX = 544;
@@ -220,7 +250,7 @@ export function buildVillage(): MapDef {
     hidden(GX, GY, { body: { w: 8, h: 6, dx: -21 } }),
     hidden(GX, GY, { body: { w: 8, h: 6, dx: 21 } }),
   );
-  b.labels.push({ text: 'АРЕНА', x: GX, y: GY - 58, tone: 'stone' });
+  b.labels.push({ text: 'АРЕНА', x: GX, y: GY - 62, tone: 'stone' });
   b.add(lamp(GX - 36, GY + 4), lamp(GX + 36, GY + 4));
   b.add(prop('signpost', 504, 238, { w: 6, h: 5 }));
   b.triggers.push({
@@ -322,6 +352,67 @@ export function buildBank(): MapDef {
   });
   b.spawns.entrance = { x: 128, y: 166 };
   return b.build('Bank', 'Банк · финтех', 0.45);
+}
+
+// ---------------------------------------------------------------- шахматный клуб
+
+/**
+ * Игроки за левым столиком: сидят на табуретах лицом друг к другу. Их рисует и оживляет ClubScene
+ * (наклон к доске, ход фигурой, смена позы), здесь только места и тела для коллизий.
+ */
+export const CLUB_TABLE = { x: 52, y: 124 };
+export const CLUB_PLAYERS: Array<{ kind: 'farmer' | 'child'; x: number; y: number; facing: 'left' | 'right' }> = [
+  { kind: 'farmer', x: CLUB_TABLE.x - 21, y: CLUB_TABLE.y + 2, facing: 'right' },
+  { kind: 'child', x: CLUB_TABLE.x + 21, y: CLUB_TABLE.y + 2, facing: 'left' },
+];
+
+export function buildClub(): MapDef {
+  const W = 16;
+  const H = 12;
+  const b = new MapBuilder(W, H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const wall = y <= 2 || x === 0 || x === W - 1 || (y === H - 1 && x !== 7 && x !== 8);
+      if (wall) b.tile(x, y, x === 0 ? G.WALL_L : x === W - 1 ? G.WALL_R : (x + y) % 3 ? G.WALL : G.WALL_ALT, true);
+      else b.tile(x, y, G.PLANKS);
+    }
+  }
+  b.tile(7, H - 1, G.DIRT[0]).tile(8, H - 1, G.DIRT[1]);
+  b.labels.push({ text: 'ШАХМАТНЫЙ КЛУБ', x: 128, y: 8, tone: 'wood' });
+
+  // тренер у демонстрационной доски; к нему от входа ведёт шахматная дорожка
+  b.add({ key: 'props/wall-board', x: 128, y: 48 });
+  b.add({ key: 'props/checker-rug', x: 128, y: 178, flat: true });
+  b.npcs.push({ kind: 'coach', x: 128, y: 84, facing: 'down' });
+
+  // два игровых столика: за левым сидят двое, правый ждёт гостей
+  const tables = [CLUB_TABLE, { x: 204, y: 124 }];
+  for (const t of tables) {
+    b.add({ key: 'props/chess-table', x: t.x, y: t.y, body: { w: 28, h: 8, dy: -2 } });
+    b.add({ key: 'props/stool', x: t.x - 21, y: t.y + 4, body: { w: 10, h: 5 } }, { key: 'props/stool', x: t.x + 21, y: t.y + 4, body: { w: 10, h: 5 } });
+  }
+  b.add(torch(48, 44), torch(208, 44), torch(96, 190), torch(160, 190));
+  b.add(prop('bench', 50, 64, { w: 28, h: 6 }), prop('bench', 206, 64, { w: 28, h: 6 }));
+  b.add(prop('flower-pot-red', 22, 64, { w: 8, h: 4 }), prop('flower-pot-red', 234, 64, { w: 8, h: 4 }),
+    prop('crate', 230, 166, { w: 14, h: 6 }), prop('sack-grain', 26, 166, { w: 12, h: 5 }));
+
+  b.triggers.push({
+    id: 'coach',
+    zone: { x: 100, y: 84, w: 56, h: 36 },
+    prompt: 'Поговорить с тренером',
+    actionLabel: 'Поговорить',
+    action: { type: 'projects', buildingId: 'chess-club' },
+  });
+  b.triggers.push({
+    id: 'club-exit',
+    zone: { x: 96, y: 152, w: 64, h: 40 },
+    enter: { x: 112, y: 182, w: 32, h: 12 },
+    prompt: 'Выход на площадь',
+    actionLabel: 'Выйти',
+    action: { type: 'door', target: 'Village', spawn: 'club', arriveDoor: 'club-door' },
+  });
+  b.spawns.entrance = { x: 128, y: 166 };
+  return b.build('Club', 'Шахматный клуб', 0.45);
 }
 
 // ---------------------------------------------------------------- арена

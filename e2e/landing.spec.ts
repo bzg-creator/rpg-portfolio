@@ -90,17 +90,17 @@ test.describe('Лендинг: стол → дисплей → деревня', 
     await page.keyboard.press('Enter');
     const tClick = Date.now();
     await expect(stage(page)).toHaveAttribute('data-view', 'turning');
-    // облёт длится 4,5 с: через 3 с всё ещё в движении и кнопки входа нет.
+    // облёт длится 3,1 с: через 2 с всё ещё в движении и кнопки входа нет.
     // Проверка до скриншота: снимок WebGL на программном рендере сам идёт секунды.
-    await page.waitForTimeout(Math.max(0, 3_000 - (Date.now() - tClick)));
+    await page.waitForTimeout(Math.max(0, 2_000 - (Date.now() - tClick)));
     await expect(stage(page)).toHaveAttribute('data-view', 'turning', { timeout: 500 });
     await expect(page.getByRole('button', { name: /Открыть сайт/ })).toBeHidden();
     await page.screenshot({ path: shot('landing-orbit-mid.png'), timeout: 90_000 });
     await expect(stage(page)).toHaveAttribute('data-view', 'front', { timeout: 30_000 });
-    // облёт не короче ~4,5 с (быстрый «телепорт» не вернётся). Сверху граница мягкая: на программном WebGL
+    // облёт не короче ~3,1 с (быстрый «телепорт» не вернётся). Сверху граница мягкая: на программном WebGL
     // долгие кадры (и снимки экрана) замедляют камеру. Точное время — scripts/measure-orbit.mjs на GPU.
     const orbitMs = await page.evaluate(() => (window as any).__orbit.front - (window as any).__orbit.start);
-    expect(orbitMs).toBeGreaterThan(4_000);
+    expect(orbitMs).toBeGreaterThan(2_800);
     expect(orbitMs).toBeLessThan(25_000);
     const cta = page.getByRole('button', { name: /Открыть сайт/ });
     await expect(cta).toBeVisible();
@@ -279,7 +279,7 @@ test.describe('Доступность и запасные варианты', () 
     await waitDesk(page);
     await page.getByRole('button', { name: 'Открыть ноутбук' }).click();
     await expect(stage(page)).toHaveAttribute('data-view', 'turning');
-    // облёт ~4,5 с: через 1,5 с всё ещё в движении, кнопки входа нет
+    // облёт ~3,1 с: через 1,5 с всё ещё в движении, кнопки входа нет
     await page.waitForTimeout(1_500);
     await expect(stage(page)).toHaveAttribute('data-view', 'turning', { timeout: 500 });
     await expect(page.getByRole('button', { name: /Открыть сайт/ })).toBeHidden();

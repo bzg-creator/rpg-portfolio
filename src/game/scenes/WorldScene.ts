@@ -79,7 +79,7 @@ export abstract class WorldScene extends Phaser.Scene {
     const spawn = this.def.spawns[this.spawnName] ?? Object.values(this.def.spawns)[0] ?? { x: 64, y: 64 };
     this.player = new Player(this, spawn.x, spawn.y);
     if (SHOT_MODE) this.player.setVisible(false);
-    if (this.spawnName === 'bank' || this.spawnName === 'arena') this.player.facing = 'down';
+    if (this.spawnName === 'bank' || this.spawnName === 'club' || this.spawnName === 'arena') this.player.facing = 'down';
     this.physics.add.collider(this.player, this.collisionLayer);
     this.physics.add.collider(this.player, this.solids);
     this.controls = new Controls(this);

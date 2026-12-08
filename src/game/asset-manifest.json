@@ -10,6 +10,9 @@
     "fw": 18,
     "fh": 22
   },
+  "buildings/chess-club": {
+    "url": "assets/buildings/chess-club.png"
+  },
   "buildings/house-green": {
     "url": "assets/buildings/house-green.png"
   },
@@ -48,8 +51,23 @@
     "fw": 16,
     "fh": 16
   },
+  "characters/child": {
+    "url": "assets/characters/child.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/coach": {
+    "url": "assets/characters/coach.png",
+    "fw": 24,
+    "fh": 32
+  },
   "characters/elder": {
     "url": "assets/characters/elder.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/farmer": {
+    "url": "assets/characters/farmer.png",
     "fw": 24,
     "fh": 32
   },
@@ -204,6 +222,17 @@
   "props/cart": {
     "url": "assets/props/cart.png"
   },
+  "props/checker-rug": {
+    "url": "assets/props/checker-rug.png"
+  },
+  "props/chess-piece": {
+    "url": "assets/props/chess-piece.png",
+    "fw": 4,
+    "fh": 6
+  },
+  "props/chess-table": {
+    "url": "assets/props/chess-table.png"
+  },
   "props/chest-open": {
     "url": "assets/props/chest-open.png",
     "fw": 18,
@@ -244,6 +273,12 @@
   },
   "props/signpost": {
     "url": "assets/props/signpost.png"
+  },
+  "props/stool": {
+    "url": "assets/props/stool.png"
+  },
+  "props/wall-board": {
+    "url": "assets/props/wall-board.png"
   },
   "props/woodpile": {
     "url": "assets/props/woodpile.png"

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { VillageScene } from './scenes/VillageScene';
 import { BankScene } from './scenes/BankScene';
+import { ClubScene } from './scenes/ClubScene';
 import { ArenaScene } from './scenes/ArenaScene';
 import { WorldScene } from './scenes/WorldScene';
 import { bindControls } from './Controls';
@@ -72,7 +73,7 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     },
     input: { keyboard: { target: window } },
     banner: false,
-    scene: [BootScene, VillageScene, BankScene, ArenaScene],
+    scene: [BootScene, VillageScene, BankScene, ClubScene, ArenaScene],
   });
   game.events.once(Phaser.Core.Events.DESTROY, unbind);
   return game;

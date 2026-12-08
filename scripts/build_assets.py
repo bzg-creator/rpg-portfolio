@@ -5,6 +5,7 @@
 - Копирует нужные листы StarterVillage (TheTogi) и слизня Top-Down Monsters LITE (Tiny Tileset)
   под понятными именами, сгруппированными по назначению.
 - Дорисовывает в палитре StarterVillage: банк, анимацию его двери, стойку банкира,
+  шахматный клуб (фасад, столики с доской, фигура, табурет, доска на стене, шахматная дорожка),
   ворота арены, погашенный кадр фонаря и костра, мягкий ореол света,
   кадры покачивания травы, кустов и деревьев.
 Повторный запуск полностью пересобирает public/assets/.
@@ -337,6 +338,183 @@ def rug() -> Image.Image:
     return img
 
 
+
+# ---------------------------------------------------------------- шахматный клуб
+
+ROOF_P_D = (54, 42, 70, 255)
+ROOF_P = (82, 64, 100, 255)
+ROOF_P_L = (114, 92, 136, 255)
+CHECK_D = (58, 40, 34, 255)
+KNIGHT = [
+    "....XX...",
+    "...XWWX..",
+    "..XWWWWX.",
+    ".XWWEWWX.",
+    "XWWWWWWWX",
+    "XWWXXWWWX",
+    ".XX.XWWWX",
+    "...XWWWX.",
+    "..XWWWWX.",
+    ".XWWWWWWX",
+    ".XXXXXXXX",
+]
+
+
+def draw_knight(d: ImageDraw.ImageDraw, x0: int, y0: int, body=CREAM) -> None:
+    """Силуэт коня 9×11 (смотрит влево): эмблема клуба."""
+    for y, row in enumerate(KNIGHT):
+        for x, ch in enumerate(row):
+            if ch == "X":
+                d.point((x0 + x, y0 + y), fill=OUTLINE)
+            elif ch == "W":
+                d.point((x0 + x, y0 + y), fill=body)
+            elif ch == "E":
+                d.point((x0 + x, y0 + y), fill=OUTLINE)
+
+
+def checker(d: ImageDraw.ImageDraw, x0: int, y0: int, cols: int, rows: int, cw: int, ch: int, light=CREAM, dark=CHECK_D) -> None:
+    for r in range(rows):
+        for c in range(cols):
+            col = light if (r + c) % 2 == 0 else dark
+            d.rectangle((x0 + c * cw, y0 + r * ch, x0 + (c + 1) * cw - 1, y0 + (r + 1) * ch - 1), fill=col)
+
+
+def chess_club() -> Image.Image:
+    """Шахматный клуб 72×84: фахверк, шахматный фриз под крышей, медальон с конём, вход по центру."""
+    W, H = 72, 84
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, H - 10, W - 4, H - 1), fill=SHADOW)
+    # каменный цоколь и ступени к двери
+    d.rectangle((5, 66, W - 6, 76), fill=STONE_M, outline=OUTLINE)
+    d.line((6, 71, W - 7, 71), fill=STONE_D)
+    for i, x in enumerate(range(9, W - 12, 8)):
+        d.line((x + (4 if i % 2 else 0), 67, x + (4 if i % 2 else 0), 70), fill=STONE_D)
+    for step, (x0, x1) in enumerate(((25, 46), (23, 48))):
+        y0 = 76 + step * 3
+        d.rectangle((x0, y0, x1, y0 + 3), fill=STONE_XL if step == 0 else STONE_L, outline=OUTLINE)
+    # стены: светлая штукатурка в тёмном брусе
+    d.rectangle((7, 36, W - 8, 66), fill=CREAM, outline=OUTLINE)
+    for x in (7, 22, 49, W - 8):
+        d.rectangle((x, 36, x + 2, 66), fill=WOOD_D)
+    d.rectangle((7, 52, W - 8, 53), fill=WOOD_D)
+    for x0, x1 in ((10, 21), (52, 61)):
+        d.line((x0, 55, x1, 64), fill=WOOD_D)
+        d.line((x1, 55, x0, 64), fill=WOOD_D)
+    # окна в свинцовых переплётах (ночью светятся ореолом из игры)
+    for x0 in (11, 52):
+        d.rectangle((x0, 39, x0 + 9, 50), fill=GLASS, outline=OUTLINE)
+        d.rectangle((x0 + 1, 40, x0 + 8, 43), fill=GLASS_L)
+        d.line((x0 + 5, 40, x0 + 5, 49), fill=WOOD_D)
+        d.line((x0 + 1, 45, x0 + 8, 45), fill=WOOD_D)
+        d.rectangle((x0 - 1, 50, x0 + 10, 51), fill=WOOD_L, outline=OUTLINE)
+    # дверной проём (дверь — общий анимированный спрайт, как у банка)
+    d.rectangle((26, 44, 45, 66), fill=(30, 20, 26, 255), outline=OUTLINE)
+    d.arc((26, 38, 45, 52), 180, 360, fill=OUTLINE)
+    d.rectangle((27, 45, 44, 45), fill=WOOD_L)
+    # фонари у входа
+    for x in (23, 47):
+        d.rectangle((x, 46, x + 2, 50), fill=GOLD, outline=OUTLINE)
+        d.point((x + 1, 45), fill=OUTLINE)
+    # шахматный фриз под карнизом
+    d.rectangle((3, 30, W - 4, 36), fill=OUTLINE)
+    checker(d, 4, 31, (W - 8) // 3, 2, 3, 2)
+    # вывеска над дверью: маленькая шахматная доска поверх фриза
+    d.rectangle((29, 30, 42, 37), fill=WOOD, outline=OUTLINE)
+    checker(d, 31, 32, 5, 2, 2, 2)
+    # крыша-фронтон
+    d.polygon([(1, 30), (W // 2, 3), (W - 2, 30)], fill=ROOF_P, outline=OUTLINE)
+    for k in range(1, 7):
+        y = 30 - k * 4
+        half = int((W // 2 - 1) * (30 - y) / 27)
+        x0, x1 = 1 + half + 1, W - 2 - half - 1
+        if x1 > x0:
+            d.line((x0, y, x1, y), fill=ROOF_P_D)
+            d.line((x0, y - 1, x1, y - 1), fill=ROOF_P_L)
+    d.line((1, 30, W - 2, 30), fill=OUTLINE)
+    # медальон с конём на фронтоне
+    cx, cy, r = W // 2, 19, 8
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=GOLD, outline=OUTLINE)
+    d.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=CHECK_D)
+    draw_knight(d, cx - 4, cy - 5)
+    # конёк крыши
+    d.rectangle((cx - 1, 1, cx + 1, 4), fill=GOLD, outline=OUTLINE)
+    return img
+
+
+def chess_table() -> Image.Image:
+    """Столик с доской 32×24 (вид сверху-спереди), фигуры расставлены."""
+    W, H = 32, 24
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((3, H - 5, W - 4, H - 1), fill=SHADOW)
+    for x in (4, W - 7):
+        d.rectangle((x, 12, x + 2, H - 3), fill=WOOD_D, outline=OUTLINE)
+    d.rectangle((1, 2, W - 2, 13), fill=WOOD_L, outline=OUTLINE)
+    d.line((2, 12, W - 3, 12), fill=WOOD)
+    d.rectangle((7, 3, 24, 11), fill=OUTLINE)
+    checker(d, 8, 4, 8, 4, 2, 2)
+    # фигуры: светлые снизу, тёмные сверху
+    for x in (9, 13, 19, 23):
+        d.point((x, 10), fill=(250, 244, 226, 255))
+        d.point((x, 9), fill=(250, 244, 226, 255))
+    for x in (9, 15, 21, 23):
+        d.point((x, 4), fill=(40, 26, 30, 255))
+        d.point((x, 5), fill=(40, 26, 30, 255))
+    return img
+
+
+def chess_piece() -> Image.Image:
+    """Фигура, которую игроки передвигают: кадр 0 светлая, кадр 1 тёмная (4×6)."""
+    frames = []
+    for col in ((250, 244, 226, 255), (40, 26, 30, 255)):
+        f = Image.new("RGBA", (4, 6), (0, 0, 0, 0))
+        d = ImageDraw.Draw(f)
+        d.rectangle((1, 0, 2, 1), fill=col)
+        d.rectangle((1, 2, 2, 3), fill=col)
+        d.rectangle((0, 4, 3, 5), fill=col)
+        d.point((0, 5), fill=OUTLINE)
+        d.point((3, 5), fill=OUTLINE)
+        frames.append(f)
+    return strip(frames)
+
+
+def stool() -> Image.Image:
+    """Табурет 12×9."""
+    img = Image.new("RGBA", (12, 9), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((1, 6, 10, 8), fill=SHADOW)
+    d.rectangle((2, 3, 3, 8), fill=WOOD_D)
+    d.rectangle((8, 3, 9, 8), fill=WOOD_D)
+    d.rectangle((0, 0, 11, 3), fill=WOOD_L, outline=OUTLINE)
+    return img
+
+
+def wall_board() -> Image.Image:
+    """Демонстрационная доска на стене за тренером, 34×30: доска и конь на табличке."""
+    W, H = 34, 30
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W - 1, H - 1), fill=WOOD, outline=OUTLINE)
+    d.rectangle((2, 2, W - 3, H - 3), fill=WOOD_D)
+    d.rectangle((3, 3, 26, 26), fill=OUTLINE)
+    checker(d, 4, 4, 8, 8, 3, 3)
+    draw_knight(d, 13, 9, body=(250, 244, 226, 255))
+    for y in (6, 12, 18):
+        d.rectangle((28, y, 31, y + 3), fill=GOLD, outline=OUTLINE)
+    return img
+
+
+def checker_rug() -> Image.Image:
+    """Шахматная дорожка от входа к тренеру 32×74."""
+    W, H = 32, 74
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W - 1, H - 1), fill=GOLD_D, outline=OUTLINE)
+    checker(d, 2, 2, 4, 10, 7, 7, light=(222, 204, 168, 255), dark=(92, 58, 42, 255))
+    return img
+
+
 def rows_sheet(paths: list[Path]) -> Image.Image:
     ims = [load(p) for p in paths]
     w = max(i.width for i in ims)
@@ -377,6 +555,10 @@ def main() -> None:
     copy(SV / "characters" / "merchant" / "merchant_sheet.png", "characters/banker.png", 24, 32)
     copy(SV / "characters" / "villager" / "villager_sheet.png", "characters/villager.png", 24, 32)
     copy(SV / "characters" / "elder" / "elder_sheet.png", "characters/elder.png", 24, 32)
+    # шахматный клуб: тренер (кузнец с бородой) и двое игроков
+    copy(SV / "characters" / "blacksmith" / "blacksmith_sheet.png", "characters/coach.png", 24, 32)
+    copy(SV / "characters" / "farmer" / "farmer_sheet.png", "characters/farmer.png", 24, 32)
+    copy(SV / "characters" / "child" / "child_sheet.png", "characters/child.png", 24, 32)
     a = SV / "animals"
     save(rows_sheet([a / "cat_idle_left.png", a / "cat_idle_right.png", a / "cat_walk_left.png", a / "cat_walk_right.png"]), "characters/cat.png", 16, 16)
     save(rows_sheet([a / "chicken_idle_left.png", a / "chicken_idle_right.png", a / "chicken_walk_left.png", a / "chicken_walk_right.png"]), "characters/chicken.png", 16, 16)
@@ -398,6 +580,12 @@ def main() -> None:
     save(arena_gate(), "buildings/arena-gate.png")
     save(counter(), "props/counter.png")
     save(rug(), "props/rug.png")
+    save(chess_club(), "buildings/chess-club.png")
+    save(chess_table(), "props/chess-table.png")
+    save(chess_piece(), "props/chess-piece.png", 4, 6)
+    save(stool(), "props/stool.png")
+    save(wall_board(), "props/wall-board.png")
+    save(checker_rug(), "props/checker-rug.png")
 
     # Природа: качающиеся растения — листы по 4 кадра
     n = SV / "nature"

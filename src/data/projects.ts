@@ -22,6 +22,8 @@ export interface Project {
   screenshot: { src: string; alt: string } | null;
   code: ProjectLink | null;
   demo: ProjectLink | null;
+  /** Почему ссылки нет (например, адрес публикации не задан). Показывается вместо кнопки. */
+  linkStatus?: string;
 }
 
 export interface Building {
@@ -34,8 +36,76 @@ export interface Building {
 export const BUILDINGS: Building[] = [
   { id: 'bank', name: 'Банк', blurb: 'финтех-проект' },
   { id: 'workshop', name: 'Мастерская', blurb: 'платформа заказа такси' },
+  { id: 'chess-club', name: 'Шахматный клуб', blurb: 'шахматный тренер' },
   { id: 'library', name: 'Библиотека', blurb: 'здесь появится следующий проект' },
 ];
+
+/**
+ * Адрес шахматного тренера. Один на весь сайт: кнопка в карточке (клуб в деревне, лендинг)
+ * и шахматы на столе берут его отсюда.
+ *  - публикация: переменная VITE_CHESS_PROJECT_URL при сборке (`.env.production` или окружение CI);
+ *  - разработка: если переменной нет, локальный тренер из chess-trainer/README.md (npm run dev, порт 5190).
+ * В собранном сайте адрес на localhost не принимается: посетитель увидит статус вместо ссылки.
+ */
+export const CHESS_DEV_URL = 'http://localhost:5190/';
+
+/** Адрес, который откроется только на этом компьютере или в локальной сети. */
+function isLocalHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '0.0.0.0') return true;
+  if (h === '::1' || h === '::' || h.startsWith('::ffff:') || h.startsWith('fe80:') || /^f[cd][0-9a-f]{2}:/.test(h)) return true;
+  const ip = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (!ip) return false;
+  const a = Number(ip[1]);
+  const b = Number(ip[2]);
+  return a === 127 || a === 10 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+}
+
+export function resolveChessUrl(raw: string | undefined, dev: boolean): string | null {
+  const v = (raw ?? '').trim();
+  if (v) {
+    try {
+      const u = new URL(v);
+      const ok = (u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password;
+      if (ok && (dev || !isLocalHost(u.hostname))) return u.href;
+    } catch {
+      // не адрес: считаем, что не задан
+    }
+  }
+  return dev ? CHESS_DEV_URL : null;
+}
+
+export const CHESS_URL: string | null = resolveChessUrl(
+  import.meta.env.VITE_CHESS_PROJECT_URL,
+  import.meta.env.DEV,
+);
+
+/**
+ * Куда ведёт «Сыграть в шахматы» на столе: на сайт тренера в этой же вкладке (site), а если адрес не задан,
+ * на карточку проекта (там видно, что ссылка появится после публикации).
+ */
+export const CHESS_LINK: { href: string; site: boolean } = CHESS_URL
+  ? { href: CHESS_URL, site: true }
+  : { href: '#/case/chess', site: false };
+
+const chess: Project = {
+  id: 'chess',
+  buildingId: 'chess-club',
+  title: 'Шахматный тренер',
+  tagline: 'Сайт для изучения дебютов: теория по веткам, тренировка с ботом и партия со Stockfish.',
+  description:
+    'Здесь можно изучать дебюты, гамбиты и защиты. В тренировке бот отвечает по-разному, ' +
+    'и вы учитесь встречать каждое продолжение. Из любой позиции можно доиграть партию с ботом.',
+  role: null,
+  stack: ['React', 'TypeScript', 'three.js', 'chess.js', 'Stockfish', 'Express', 'SQLite'],
+  screenshot: {
+    src: `${import.meta.env.BASE_URL}projects/chess-trainer.jpg`,
+    alt: 'Шахматный тренер: урок «Ферзевый гамбит», доска, история ходов и подсказка',
+  },
+  code: null,
+  demo: CHESS_URL ? { label: 'Открыть шахматный тренер', href: CHESS_URL } : null,
+  linkStatus: CHESS_URL ? undefined : 'Ссылка на сайт появится после публикации тренера.',
+};
 
 export const PROJECTS: Project[] = [
   {
@@ -66,7 +136,9 @@ export const PROJECTS: Project[] = [
     code: { label: 'GitHub', href: 'https://github.com/bzg-creator' },
     demo: null,
   },
+  chess,
 ];
+
 
 export function getBuilding(id: string): Building | undefined {
   return BUILDINGS.find((b) => b.id === id);
