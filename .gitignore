@@ -13,3 +13,7 @@ chess-trainer/
 .claude/skills/
 work/
 github-profile/
+.vercel/
+.env*
+!.env.example
+!.env.production

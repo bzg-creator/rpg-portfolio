@@ -72,7 +72,7 @@ async function record(action, ms) {
   }, { action, ms });
 }
 
-const turn = await record('.stage__hint', 3200);
+const turn = await record('button.stage__hint', 3200);
 await page.waitForTimeout(4000); // посетитель читает экран — за это время прогревается игра
 const dolly = await record('.stage__cta', 2200);
 console.log(JSON.stringify({ gpu, turn, dolly }, null, 1));

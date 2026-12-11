@@ -37,6 +37,28 @@ async function holdTrainer(page: Page) {
   return { release, requests: () => requests };
 }
 
+/**
+ * Пока страница ждёт перехода на тренер, evaluate в ней не выполняется. Поэтому в момент ухода
+ * страница сама записывает в sessionStorage (у лендинга он переживает переход и «Назад»):
+ * сколько раз сыграна пешка и сколько прошло от нажатия до ухода.
+ */
+async function recordLeave(page: Page) {
+  await page.evaluate(() => {
+    const w = window as any;
+    sessionStorage.removeItem('chessLeave');
+    let t0 = 0;
+    const btn = document.querySelector('[data-testid="desk-chess"]')!;
+    const mark = () => (t0 ||= performance.now());
+    btn.addEventListener('pointerdown', mark, { capture: true });
+    btn.addEventListener('click', mark, { capture: true });
+    btn.addEventListener('keydown', mark, { capture: true });
+    addEventListener('pagehide', () =>
+      sessionStorage.setItem('chessLeave', JSON.stringify({ pawnMoves: w.__desk?.pawnMoves ?? null, ms: Math.round(performance.now() - t0) })),
+    );
+  });
+}
+const leave = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('chessLeave') ?? 'null')) as Promise<{ pawnMoves: number; ms: number } | null>;
+
 /** Кнопка лежит в сцене, не на доске и не на других кнопках и тексте. */
 async function expectBesideBoard(page: Page, play: Locator, others: Locator[]) {
   const b = (await play.boundingBox())!;
@@ -101,6 +123,7 @@ test.describe('«Сыграть в шахматы» на столе', () => {
 
     const trainer = await holdTrainer(page);
     expect(await desk(page, (d) => d.pawnMoves)).toBe(0);
+    await recordLeave(page);
     await play.click();
     await expect(stage(page)).toHaveAttribute('data-view', 'chess');
     // повторное нажатие во время подлёта ничего не запускает
@@ -108,8 +131,7 @@ test.describe('«Сыграть в шахматы» на столе', () => {
     await page.keyboard.press('Enter');
     // камера у доски, пешка сделала ровно один ход, переход на тренер — один
     await expect.poll(() => trainer.requests(), { timeout: 60_000 }).toBe(1);
-    expect(await desk(page, (d) => d.pawnMoves)).toBe(1);
-    await page.screenshot({ path: shot('desk-chess-closeup.png') });
+    await page.waitForTimeout(500);
     expect(trainer.requests()).toBe(1);
     trainer.release();
     await page.waitForURL(CHESS_DEV);
@@ -119,15 +141,19 @@ test.describe('«Сыграть в шахматы» на столе', () => {
     await page.unroute(`${CHESS_DEV}**`);
     await page.goBack();
     await expect(stage(page)).toHaveAttribute('data-view', 'back', { timeout: 60_000 });
+    expect((await leave(page))?.pawnMoves).toBe(1);
     await expect(play).toBeVisible({ timeout: 60_000 });
     const again = await holdTrainer(page);
     const before = await desk(page, (d) => d.pawnMoves);
+    await recordLeave(page);
     await play.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => again.requests(), { timeout: 60_000 }).toBe(1);
-    expect(await desk(page, (d) => d.pawnMoves)).toBe(before + 1);
     again.release();
     await page.waitForURL(CHESS_DEV);
+    await page.goBack();
+    await expect(stage(page)).toBeVisible({ timeout: 60_000 });
+    expect((await leave(page))?.pawnMoves).toBe(before + 1);
     noErrors(own(errors));
   });
 
@@ -149,6 +175,7 @@ test.describe('«Сыграть в шахматы» на столе', () => {
     await page.screenshot({ path: shot('desk-chess-front.png') });
 
     const trainer = await holdTrainer(page);
+    await recordLeave(page);
     await expect(cta).toBeFocused();
     // по порядку Tab кнопка шахмат идёт после «Открыть сайт»
     for (let i = 0; i < 6 && !(await play.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
@@ -156,9 +183,11 @@ test.describe('«Сыграть в шахматы» на столе', () => {
     await page.keyboard.press('Enter');
     await expect(stage(page)).toHaveAttribute('data-view', 'chess');
     await expect.poll(() => trainer.requests(), { timeout: 60_000 }).toBe(1);
-    expect(await desk(page, (d) => d.pawnMoves)).toBe(1);
     trainer.release();
     await page.waitForURL(CHESS_DEV);
+    await page.goBack();
+    await expect(stage(page)).toBeVisible({ timeout: 60_000 });
+    expect((await leave(page))?.pawnMoves).toBe(1);
     noErrors(own(errors));
   });
 
@@ -170,11 +199,15 @@ test.describe('«Сыграть в шахматы» на столе', () => {
     const play = page.getByTestId('desk-chess');
     await expect(play).toBeVisible();
     (await holdTrainer(page)).release();
-    const t = Date.now();
+    await recordLeave(page);
     await play.click();
     await page.waitForURL(CHESS_DEV, { waitUntil: 'commit', timeout: 30_000 });
-    // без подлёта (1,2 с) и хода пешки
-    expect(Date.now() - t).toBeLessThan(1_000);
+    await page.goBack();
+    await expect(stage(page)).toBeVisible({ timeout: 60_000 });
+    // без подлёта (1,2 с) и хода пешки: страница ушла почти сразу после нажатия
+    const left = (await leave(page))!;
+    expect(left.pawnMoves).toBe(0);
+    expect(left.ms).toBeLessThan(800);
     noErrors(own(errors));
   });
 
@@ -185,8 +218,11 @@ test.describe('«Сыграть в шахматы» на столе', () => {
       await page.goto('/');
       await expect(stage(page)).toHaveClass(/stage--loaded/, { timeout: 60_000 });
       const play = page.getByTestId('desk-chess');
-      await play.scrollIntoViewIfNeeded();
+      // кнопка может переехать под сцену после первого кадра (элемент пересоздаётся): ждём её на месте
+      await stage(page).scrollIntoViewIfNeeded();
       await expect(play).toBeVisible();
+      await page.waitForTimeout(500);
+      await play.scrollIntoViewIfNeeded();
       const b = (await play.boundingBox())!;
       expect(b.x).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width).toBeLessThanOrEqual(320);

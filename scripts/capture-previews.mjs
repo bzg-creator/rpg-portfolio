@@ -63,7 +63,7 @@ const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blo
     await page.evaluate(() => window.__desk.ready);
     await page.addStyleTag({
       content:
-        '.hero__stage::after{display:none!important}.stage__hint,.stage__cta,.stage__chess,.lite-toggle{visibility:hidden!important}' +
+        '.hero__stage::after{display:none!important}.stage__hint,.stage__cta,.lite-toggle{visibility:hidden!important}' +
         '.hero__copy,.hero__front,.site-nav{visibility:hidden!important}',
     });
     const stage = page.getByTestId('desk-stage');

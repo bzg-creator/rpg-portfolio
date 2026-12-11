@@ -30,7 +30,7 @@ const press = (loc) => (mobile ? loc.tap() : loc.click());
 const out = {};
 
 await page.goto(base + (lite ? '?lite' : '?full'));
-if (lite) await page.waitForSelector('[data-mode="lite"] .stage__hint:not([hidden])', { timeout: 30000 });
+if (lite) await page.waitForSelector('[data-mode="lite"] button.stage__hint:not([hidden])', { timeout: 30000 });
 else await page.waitForSelector('.stage--loaded', { timeout: 60000 });
 await page.waitForTimeout(800);
 

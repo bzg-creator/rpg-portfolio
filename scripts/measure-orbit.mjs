@@ -25,12 +25,12 @@ const page = await context.newPage();
 const pageT0 = Date.now();
 await page.goto(url);
 const loadStart = Date.now();
-if (lite) await page.waitForSelector('[data-mode="lite"] .stage__hint:not([hidden])', { timeout: 30000 });
+if (lite) await page.waitForSelector('[data-mode="lite"] button.stage__hint:not([hidden])', { timeout: 30000 });
 else await page.waitForSelector('.stage--loaded', { timeout: 60000 });
 const loadMs = Date.now() - loadStart;
 await page.waitForTimeout(800);
 
-const hint = page.locator('.stage__hint');
+const hint = page.locator('button.stage__hint');
 await hint.scrollIntoViewIfNeeded();
 
 // журнал кадров: положение камеры (3D) или прозрачность кадров (облегчённый режим), ракурс и кнопка
@@ -54,7 +54,7 @@ await page.evaluate((lite) => {
     w.__orbitRaf = requestAnimationFrame(sample);
   };
   w.__orbitRaf = requestAnimationFrame(sample);
-  document.querySelector('.stage__hint')?.addEventListener('click', () => (w.__orbitT0 = performance.now()), { capture: true, once: true });
+  document.querySelector('button.stage__hint')?.addEventListener('click', () => (w.__orbitT0 = performance.now()), { capture: true, once: true });
 }, lite);
 
 const clickAtMs = Date.now() - pageT0;
