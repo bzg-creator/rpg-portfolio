@@ -10,7 +10,7 @@
 
 - `npm install`, затем `npm run dev` → http://localhost:5180 (порт строгий). Сборка: `npm run build`, просмотр сборки: `npm run preview` → http://localhost:4173.
 - Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL). `e2e/portfolio.spec.ts:10` иногда падает по таймингу клавиш: перезапусти его отдельно.
-- Деплой: `npm run deploy` (`scripts/deploy.mjs`): сборка здесь, проверка ссылок, отправка готовой `dist` на Vercel через Build Output API (`--prebuilt`). Из GitHub Vercel не собирает (`vercel.json`: `git.deploymentEnabled: false`), потому что ассетов StarterVillage в публичном репозитории нет. Первый раз: `npx vercel login`, `npx vercel link`. Адрес тренера (Render, https://chess-trainer-1rns.onrender.com) лежит в `.env.production`.
+- Деплой: `npm run deploy` (`scripts/deploy.mjs`): сборка здесь, проверка ссылок, отправка готовой `dist` на Vercel через Build Output API (`--prebuilt`). Из GitHub Vercel не собирает (`vercel.json`: `git.deploymentEnabled: false`), потому что ассетов StarterVillage в публичном репозитории нет. Адрес сайта: https://bekzhan-portfolio.vercel.app (проект Vercel `my-road`). Первый раз: `npx vercel login`, `npx vercel link`. Адрес тренера (Render, https://chess-trainer-1rns.onrender.com) лежит в `.env.production`.
 - `vite.config.ts` ищет зависимости только от `index.html` (`optimizeDeps.entries`): HTML-файлы в `work/` не трогают сборку.
 
 ## Лендинг «стол → дисплей → деревня»

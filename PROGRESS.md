@@ -3,6 +3,7 @@
 ## Деплой (2026-12-11)
 
 - Шахматный тренер опубликован на Render: https://chess-trainer-1rns.onrender.com (бесплатный тариф: засыпает без посетителей, база без постоянного диска стирается при деплое).
+- Портфолио опубликовано на Vercel: https://bekzhan-portfolio.vercel.app (проект `my-road`).
 - Портфолио: `npm run deploy` собирает сайт локально с `VITE_CHESS_PROJECT_URL` из `.env.production`, проверяет ссылки (`check:links`) и отправляет только `dist` на Vercel (`vercel deploy --prebuilt --prod`). Сборка из GitHub выключена в `vercel.json`: ассеты StarterVillage и Tiny Tileset в публичный репозиторий не попадают, публикуется только собранная игра.
 - Проверено на `npm run preview`: «Сыграть в шахматы» ведет на https://chess-trainer-1rns.onrender.com/, тренер открывается (после пробуждения Render около 30 с), «Назад» возвращает к столу.
 

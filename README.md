@@ -3,6 +3,9 @@
 Пиксельная RPG с видом сверху: деревня, банк с карточкой проекта и тренировочная арена со слизнем.
 Стек — Vite, React, TypeScript, Phaser 3.
 
+**Сайт:** https://bekzhan-portfolio.vercel.app  
+**Шахматный тренер:** https://chess-trainer-1rns.onrender.com (кнопка «Сыграть в шахматы» на столе и шахматный клуб в деревне)
+
 ```
 npm install
 npm run dev          # http://localhost:5180
