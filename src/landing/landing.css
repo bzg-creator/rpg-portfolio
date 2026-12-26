@@ -1,12 +1,11 @@
 /* Лендинг «Мой путь»: вечерняя мастерская — графит, тёплая лампа, синее окно. */
 :root {
-  --l-bg: #0d0f17;
-  --l-surface: #151824;
-  --l-surface-2: #1b1f2e;
+  --l-bg: #11100f;
+  --l-surface: #1d1916;
   --l-line: rgba(236, 228, 214, 0.1);
-  --l-text: #efe8dc;
-  --l-muted: #a9a4b3;
-  --l-lamp: #f2b866;
+  --l-text: #fbf2e4;
+  --l-muted: #c3b8ad;
+  --l-lamp: #ffc37d;
   --l-lamp-deep: #e09a3e;
   --l-window: #7f9bff;
   --l-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -74,6 +73,23 @@ html.is-playing body {
   pointer-events: none;
 }
 
+/* первый экран прокручен: меню закреплено сверху */
+.site-nav--solid {
+  position: fixed;
+  z-index: 10;
+  padding-block: 8px;
+  background: var(--l-bg);
+  border-bottom: 1px solid var(--l-line);
+  pointer-events: auto;
+  animation: nav-in 240ms var(--l-ease-out);
+}
+
+@keyframes nav-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
 .site-nav > * {
   pointer-events: auto;
 }
@@ -88,15 +104,21 @@ html.is-playing body {
 }
 
 .site-nav__mark {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--l-text);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  box-shadow: inset 4px -4px 0 -2px var(--l-lamp);
+  color: #20160c;
+  background: var(--l-lamp);
+  font: italic 650 23px/1 var(--l-display);
+  letter-spacing: -.08em;
+  padding: 0 4px 5px 0;
 }
 
 .site-nav__links {
   display: flex;
+  align-items: center;
   gap: clamp(14px, 2.4vw, 32px);
   margin: 0;
   padding: 0;
@@ -104,11 +126,23 @@ html.is-playing body {
 }
 
 .site-nav__links a {
-  color: var(--l-muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ede5da;
+  gap: 8px;
   text-decoration: none;
   font-size: 0.95rem;
   transition: color 160ms ease;
 }
+
+.site-nav__contact {
+  border: 1px solid #ffffff44;
+  border-radius: 40px;
+  padding: 0 18px;
+  background: #120f0c70;
+}
+.site-nav__contact span { color: var(--l-lamp); }
 
 @media (hover: hover) and (pointer: fine) {
   .site-nav__links a:hover {
@@ -138,7 +172,7 @@ html.is-playing body {
   justify-content: center;
   min-height: 100svh;
   max-width: calc(min(560px, 42vw) + var(--l-pad) * 2);
-  padding: 120px var(--l-pad) 112px;
+  padding: 94px var(--l-pad) max(116px, 22svh);
   pointer-events: none;
 }
 
@@ -149,26 +183,32 @@ html.is-playing body {
 .hero__role {
   margin: 0 0 16px;
   color: var(--l-lamp);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 500;
+  display: flex;
+  gap: 14px;
+  align-items: center;
 }
+.hero__role::before { content: ''; width: 32px; height: 1px; background: currentColor; }
 
 .hero__title {
   margin: 0;
   font-family: var(--l-display);
-  font-size: clamp(2.8rem, 5.4vw, 5.2rem);
+  font-size: clamp(4rem, min(7.1vw, 12svh), 8.4rem);
   font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  line-height: .98;
+  letter-spacing: -.055em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
+.hero__title span { display: block; }
+.hero__title span + span { font-style: italic; color: #ffd4a2; }
 
 .hero__lede {
-  margin: 24px 0 0;
-  max-width: 34ch;
-  color: #c9c3cf;
-  font-size: clamp(1.06rem, 1.3vw, 1.22rem);
+  margin: 30px 0 0;
+  max-width: 39ch;
+  color: #e4dbd2;
+  font-size: clamp(1rem, 1.15vw, 1.18rem);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -309,10 +349,11 @@ html.is-playing body {
 .l-btn--primary {
   background: var(--l-lamp);
   color: #1d1307 !important;
+  gap: 12px;
 }
 
 .l-btn--ghost {
-  background: transparent;
+  background: #130f0bcc;
   border-color: rgba(239, 232, 220, 0.28);
   color: var(--l-text);
 }
@@ -338,12 +379,27 @@ html.is-playing body {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(13, 15, 23, 0.78) 0%, rgba(13, 15, 23, 0.35) 34%, rgba(13, 15, 23, 0) 52%);
+  background: linear-gradient(90deg, #0f0d0bf0, #170e08ac 22%, transparent 51%);
   pointer-events: none;
   transition: opacity 320ms var(--l-ease-out);
 }
 
 .hero--front .hero__stage::after {
+  opacity: 0;
+}
+
+/* меню читается поверх светлого окна */
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 128px;
+  background: linear-gradient(#0c0b0ce0, #0c0b0c99 45%, transparent);
+  pointer-events: none;
+  transition: opacity 200ms var(--l-ease-out);
+}
+
+.stage--entering::after {
   opacity: 0;
 }
 
@@ -464,7 +520,7 @@ html.is-playing body {
 
 .stage__hint {
   border: 1px solid rgba(239, 232, 220, 0.25);
-  background: rgba(13, 15, 23, 0.62);
+  background: rgba(21, 17, 14, 0.82);
   color: var(--l-text);
   backdrop-filter: blur(8px);
 }
@@ -549,6 +605,10 @@ html.is-playing body {
 
 .hero__dock {
   position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   z-index: 3;
   left: 50%;
   bottom: 28px;
@@ -602,8 +662,7 @@ html.is-playing body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 86svh;
-  padding: clamp(72px, 9vw, 120px) var(--l-pad);
+  padding: clamp(60px, 7vw, 106px) max(var(--l-pad), calc((100vw - 1480px) / 2));
   border-top: 1px solid var(--l-line);
   outline: none;
 }
@@ -611,7 +670,7 @@ html.is-playing body {
 .section__title {
   margin: 0 0 36px;
   font-family: var(--l-display);
-  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-size: clamp(2.6rem, 5vw, 5rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.1;
@@ -629,7 +688,7 @@ html.is-playing body {
 
 .jobs {
   display: grid;
-  gap: 44px;
+  gap: 30px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -637,11 +696,15 @@ html.is-playing body {
 
 .job {
   display: grid;
-  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(230px, 32%) minmax(0, 1fr);
   gap: 12px clamp(24px, 5vw, 72px);
   padding-top: 28px;
   border-top: 1px solid var(--l-line);
 }
+.job summary { cursor: pointer; padding: 4px 0 14px; }
+.job summary::marker { color: var(--l-lamp); }
+.job summary:hover { color: var(--l-lamp); }
+.section--experience { background: #1a1613; }
 
 .job__head {
   display: grid;
@@ -778,116 +841,131 @@ html.is-playing body {
   outline: none;
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 20px;
+/* ---------- Проекты ---------- */
+.project-title,
+.village__title {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-  height: 100%;
-  padding: 14px 14px 24px;
-  border: 1px solid var(--l-line);
-  border-radius: 18px;
-  background: var(--l-surface);
-  text-decoration: none;
-  transition: transform 180ms var(--l-ease-out), border-color 160ms ease, background-color 160ms ease;
-}
-
-a.card {
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  a.card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(242, 184, 102, 0.45);
-    background: var(--l-surface-2);
-  }
-}
-
-/* кадр здания из настоящей деревни — тот же снимок, что на экране ноутбука */
-.card__shot {
-  display: block;
-  aspect-ratio: 16 / 10;
-  margin-bottom: 10px;
-  border-radius: 12px;
-  background-color: #1b2436;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  transition: transform 260ms var(--l-ease-out);
-}
-
-.card > :not(.card__shot) {
-  padding-inline: 12px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  a.card:hover .card__shot {
-    transform: scale(1.02);
-  }
-}
-
-.card__shot {
-  overflow: hidden;
-}
-
-.card__shot--img {
-  width: 100%;
-  object-fit: cover;
-  image-rendering: auto;
-}
-
-.card__title {
   font-family: var(--l-display);
-  font-size: 1.55rem;
   font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.2;
+  line-height: 1.1;
+}
+.project-title { font-size: clamp(2rem, 3.4vw, 3.25rem); letter-spacing: -0.01em; }
+.project-title a,
+.village__title a { text-decoration: none; transition: color 160ms ease; }
+.project-text { margin: 0; max-width: 52ch; color: #ddd3c8; text-wrap: pretty; }
+.project-stack { margin: 8px 0 0; color: var(--l-muted); font-size: 0.92rem; }
+.project-place { margin: 0 0 4px; color: var(--l-lamp); font-size: 0.92rem; }
+
+.chess-project__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 16px clamp(28px, 4.5vw, 72px);
+  align-items: end;
+  margin-bottom: 40px;
+}
+/* высота доски зарезервирована: пока урок грузится, страница не прыгает */
+.chess-project__slot { min-height: min(50vw, 720px); }
+
+/* карта деревни: снимок двигается за выбранным зданием */
+.village {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(28px, 4.5vw, 72px);
+  align-items: center;
+  margin-top: clamp(72px, 9vw, 136px);
+}
+.village__map {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1b2436;
+}
+.village__world {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 142%;
+  transform-origin: 0 0;
+  transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.village__world img { display: block; width: 100%; image-rendering: pixelated; }
+.village__world a { position: absolute; }
+.village__list { display: grid; margin: 0 0 32px; padding: 0; list-style: none; }
+.village__list li { position: relative; padding: 28px 0; border-top: 1px solid var(--l-line); }
+.village__list li:first-child { border-top: 0; padding-top: 0; }
+.village__title { margin-bottom: 12px; font-size: clamp(1.5rem, 2.2vw, 2.1rem); }
+/* нажать можно на всю строку, а ссылка с именем остаётся одна */
+.village__title a::after { content: ''; position: absolute; inset: 0; }
+.village__list [data-active] a { color: var(--l-lamp); }
+
+.section--games { background: #1a1613; }
+.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(20px, 2.4vw, 36px); margin: 0; padding: 0; list-style: none; }
+.site .games a, .games button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.games img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; transition: filter 200ms ease; }
+.games h3 { margin: 18px 0 6px; font-family: var(--l-display); font-size: clamp(1.4rem, 1.9vw, 1.8rem); font-weight: 500; line-height: 1.2; }
+.games p { margin: 0; max-width: 42ch; color: #ddd3c8; text-wrap: pretty; }
+.games a:hover h3, .games button:hover h3 { color: var(--l-lamp); }
+.games a:hover img, .games button:hover img { filter: brightness(1.12); }
+@media (max-width: 960px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; } }
+@media (max-width: 560px) { .games { grid-template-columns: 1fr; } }
+
+.coffee-project {
+  position: relative;
+  overflow: hidden;
+  margin-top: clamp(72px, 9vw, 136px);
+  border-radius: 12px;
+}
+.coffee-project img { display: block; width: 100%; height: clamp(420px, 40vw, 600px); object-fit: cover; object-position: 50% 42%; }
+.coffee-project::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #120a06f2, #120a06b8 34%, transparent 66%); }
+.coffee-project__copy { position: absolute; z-index: 1; inset: auto auto 0 0; display: grid; justify-items: start; gap: 16px; max-width: 500px; padding: clamp(24px, 4vw, 56px); }
+.coffee-project__copy .l-btn { margin-top: 8px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .project-title a:hover { color: var(--l-lamp); }
 }
 
-.card__text {
-  color: var(--l-muted);
+/* ---------- Опыт: два измеренных результата ---------- */
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 48px clamp(32px, 6vw, 96px);
+  margin: 4px 0 72px;
 }
+.result__title { margin: 0 0 28px; font: 500 1.15rem/1.4 var(--l-font); }
+.result__note { margin: 20px 0 0; color: var(--l-muted); font-size: 0.92rem; }
+.result__note button { min-height: 44px; margin-left: 8px; padding: 0; border: 0; background: none; color: var(--l-lamp); font: inherit; cursor: pointer; }
+.result__note button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.race__lane { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 16px; margin-bottom: 24px; color: var(--l-muted); }
+.race__time { font: 500 clamp(1.75rem, 3vw, 2.75rem)/1 var(--l-display); font-variant-numeric: lining-nums tabular-nums; }
+.race__track { grid-column: 1 / -1; height: 12px; overflow: hidden; border-radius: 6px; background: #ffffff12; }
+.race__track i { display: block; height: 100%; background: #8b8078; transform-origin: 0 50%; transform: scaleX(0); animation: race-run linear forwards; }
+.race__lane--fast { color: var(--l-text); }
+.race__lane--fast .race__time { color: var(--l-lamp); }
+.race__lane--fast .race__track i { background: var(--l-lamp); }
+@keyframes race-run { to { transform: scaleX(1); } }
 
-.card__stack {
-  color: var(--l-muted);
-  font-size: 0.92rem;
-}
+.alarms__dots { display: grid; grid-template-columns: repeat(auto-fill, 10px); gap: 8px; }
+.alarms__dots i { width: 10px; height: 10px; border-radius: 50%; background: #b9aea4; transition: opacity 500ms ease; }
+.alarms__dots .is-kept { background: var(--l-lamp); }
+.alarms.is-seen .alarms__dots i:not(.is-kept) { opacity: 0.14; }
 
-.card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 8px;
-  font-size: 0.92rem;
+/* ---------- Контакты ---------- */
+.section--contacts { background: #1a1613; }
+.site .contacts__mail {
+  align-self: flex-start;
+  font: 500 clamp(1.7rem, 6.2vw, 5.5rem)/1.1 var(--l-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+  text-decoration: none;
+  transition: color 160ms ease;
 }
-
-.card__place {
-  color: var(--l-muted);
-}
-
-.card__more {
-  font-weight: 600;
-  color: var(--l-lamp);
-}
-
-.contacts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.site .contacts__mail:hover { color: var(--l-lamp); }
+.contacts { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 24px 0 0; padding: 0; list-style: none; }
+.contacts a,
+.contacts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--l-lamp); font: 500 1rem var(--l-font); text-decoration: none; cursor: pointer; }
+.site .contacts a { color: var(--l-lamp); }
+.contacts a:hover,
+.contacts button:hover { text-decoration: underline; text-underline-offset: 5px; }
 
 .site-footer {
   display: flex;
@@ -990,9 +1068,16 @@ a.card {
 
   /* длинное имя на телефоне: чуть мельче и перенос по слогам вместо обрыва слова */
   .hero__title {
-    font-size: clamp(2.1rem, 10vw, 2.6rem);
+    font-size: clamp(2.65rem, 10vw, 4.5rem);
     hyphens: auto;
   }
+  .hero__title span { display: inline; }
+  .hero__role { font-size: .92rem; margin-bottom: 12px; }
+  .hero__lede { margin-top: 18px; }
+  .site-nav__experience { display: none; }
+  .site-nav__contact { padding: 0; border: 0; background: none; }
+  .site-nav__contact span { display: none; }
+  .hero__stage { mask-image: linear-gradient(transparent, #000 15%, #000); }
 
   /* под сценой одна строка: «Вид сзади» слева (только за столом), переключатель режима справа */
   .hero__front {
@@ -1046,9 +1131,14 @@ a.card {
     visibility: visible;
   }
 
-  .about {
+  .about,
+  .results,
+  .village,
+  .chess-project__head {
     grid-template-columns: 1fr;
   }
+
+  .chess-project__slot { min-height: 860px; }
 
   .job {
     grid-template-columns: 1fr;
@@ -1068,6 +1158,10 @@ a.card {
   }
 }
 
+@media (max-width: 660px) {
+  .coffee-project img { height: 520px; object-position: 58% 50%; }
+  .coffee-project::after { background: linear-gradient(transparent 20%, #120a06d9 58%, #120a06f7); }
+}
 @media (max-width: 480px) {
   .site-nav {
     padding-top: 18px;
@@ -1081,12 +1175,18 @@ a.card {
     font-size: 0.9rem;
   }
 
-  .hero__actions .l-btn {
-    flex: 1 1 100%;
-  }
+  .site-nav__brand { font-size: 0; gap: 0; }
+  .hero__actions { gap: 8px; }
+  .hero__actions .l-btn { font-size: .85rem; padding-inline: 12px; flex: 1 1 auto; }
+  .hero__actions .l-btn span { display: none; }
+  .hero__dock { padding-inline: 10px; gap: 6px; }
+  .hero__dock .stage__hint { font-size: .84rem; padding-inline: 12px; gap: 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .site-nav--solid { animation: none; }
+  .village__world,
+  .alarms__dots i { transition: none; }
   .stage__hint-dot {
     animation: none;
   }
@@ -1102,7 +1202,6 @@ a.card {
     transition-delay: 0s;
   }
 
-  .card,
   .l-btn,
   .desk-btn {
     transition: none;

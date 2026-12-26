@@ -37,7 +37,7 @@ export const BUILDINGS: Building[] = [
   { id: 'bank', name: 'Банк', blurb: 'финтех-проект' },
   { id: 'workshop', name: 'Мастерская', blurb: 'платформа заказа такси' },
   { id: 'chess-club', name: 'Шахматный клуб', blurb: 'шахматный тренер' },
-  { id: 'library', name: 'Библиотека', blurb: 'здесь появится следующий проект' },
+  { id: 'library', name: 'Библиотека', blurb: 'игры' },
 ];
 
 /**
@@ -92,12 +92,13 @@ const chess: Project = {
   id: 'chess',
   buildingId: 'chess-club',
   title: 'Шахматный тренер',
-  tagline: 'Сайт для изучения дебютов: теория по веткам, тренировка с ботом и партия со Stockfish.',
+  tagline: 'Дебюты за оба цвета, тренировки с разными ответами и разбор ходов со Stockfish.',
   description:
     'Здесь можно изучать дебюты, гамбиты и защиты. В тренировке бот отвечает по-разному, ' +
-    'и вы учитесь встречать каждое продолжение. Из любой позиции можно доиграть партию с ботом.',
+    'и вы учитесь встречать каждое продолжение. Сравните свой ход с выбором движка на доске или доиграйте позицию с ботом. ' +
+    'В аккаунте хранится личный прогресс, можно добавить друзей и переписываться с ними. Каждый день открывается новая задача Lichess.',
   role: null,
-  stack: ['React', 'TypeScript', 'three.js', 'chess.js', 'Stockfish', 'Express', 'SQLite'],
+  stack: ['React', 'TypeScript', 'three.js', 'chess.js', 'Stockfish', 'Express', 'Socket.IO', 'SQLite'],
   screenshot: {
     src: `${import.meta.env.BASE_URL}projects/chess-trainer.jpg`,
     alt: 'Шахматный тренер: урок «Ферзевый гамбит», доска, история ходов и подсказка',
@@ -108,6 +109,19 @@ const chess: Project = {
 };
 
 export const PROJECTS: Project[] = [
+  chess,
+  {
+    id: 'coffee',
+    buildingId: 'desk',
+    title: 'Пауза на кофе',
+    tagline: 'Рецепты для трёх способов заваривания. Подберите пропорции под свою чашку и запустите таймер.',
+    description: 'Домашняя кофейня с рецептами для воронки, френч-пресса и обычной чашки. Таймер отсчитывает этапы заваривания, даже если вкладка свёрнута.',
+    role: null,
+    stack: ['React', 'TypeScript'],
+    screenshot: { src: `${import.meta.env.BASE_URL}projects/coffee.webp`, alt: 'Кофе в керамической кружке на деревянном столе' },
+    code: null,
+    demo: { label: 'Открыть кофейню', href: '#coffee' },
+  },
   {
     id: 'fintech',
     buildingId: 'bank',
@@ -136,7 +150,6 @@ export const PROJECTS: Project[] = [
     code: { label: 'GitHub', href: 'https://github.com/bzg-creator' },
     demo: null,
   },
-  chess,
 ];
 
 

@@ -17,3 +17,4 @@ github-profile/
 .env*
 !.env.example
 !.env.production
+var/

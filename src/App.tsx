@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { EventBus } from './game/EventBus';
 import { syncClockTo } from './game/DayNight';
 import { Landing } from './landing/Landing';
@@ -9,6 +9,9 @@ import { Portal } from './site/Portal';
 import { preloadGameImages } from './site/preload';
 import { backOr, navigate, useRoute } from './site/router';
 
+const GameDialog = lazy(() => import('./games/GameDialog').then((m) => ({ default: m.GameDialog })));
+const Coffee = lazy(() => import('./site/Coffee'));
+
 /**
  * Корень сайта: лендинг со столом и одна игра поверх него.
  * Маршрут — в хэше (#/, #/play, #/case/<id>, #/play/case/<id>), поэтому «Назад» и прямые ссылки работают.
@@ -16,6 +19,11 @@ import { backOr, navigate, useRoute } from './site/router';
 export function App() {
   const route = useRoute();
   const playing = route.view === 'play';
+  const coffee = route.view === 'coffee';
+  /** Окно игр грузится при первом открытии и дальше остаётся: закрывается само, без размонтирования. */
+  const gameSeenRef = useRef(false);
+  if (route.gameId) gameSeenRef.current = true;
+  const gameSeen = gameSeenRef.current;
   // игру монтируем один раз — при первом входе или заранее, пока посетитель у экрана
   const [gameMountedState, setGameMounted] = useState(playing);
   const gameMounted = gameMountedState || playing;
@@ -52,12 +60,15 @@ export function App() {
   // на лендинге страница прокручивается, в игре — нет; заголовок вкладки — по экрану
   useEffect(() => {
     document.documentElement.classList.toggle('is-playing', playing);
-    document.title = route.caseId
+    document.title = coffee ? 'Пауза · Кофе дома' : route.gameId
+      ? 'Мой путь. Игры'
+      : route.caseId
       ? 'Мой путь. Кейс'
       : playing
         ? 'Мой путь. Деревня'
         : 'Мой путь. Портфолио разработчика';
-  }, [playing, route.caseId]);
+    if (coffee) window.scrollTo(0, 0);
+  }, [playing, coffee, route.caseId, route.gameId]);
 
   // ушли из деревни, пока слой ещё раскрывался или ждал игру, — снимаем его
   useEffect(() => {
@@ -100,19 +111,25 @@ export function App() {
 
   return (
     <>
-      <Landing
+      {coffee ? (
+        <Suspense fallback={<p className="stage stage--loading">Открываем кофейню…</p>}>
+          <Coffee />
+        </Suspense>
+      ) : <Landing
         visible={!playing}
         onEnter={enterGame}
         onOpenCase={(id) => navigate({ view: 'landing', caseId: id })}
+        onOpenGame={(id) => navigate({ view: 'landing', gameId: id })}
         onPrewarm={() => setGameMounted(true)}
         onPreload={preloadGameImages}
-      />
+      />}
       {gameMounted && (
         <GameApp
           active={playing}
-          caseOpen={playing && route.caseId !== undefined}
+          caseOpen={playing && (route.caseId !== undefined || route.gameId !== undefined)}
           onExit={() => backOr({ view: 'landing' })}
           onOpenCase={(id) => navigate({ view: 'play', caseId: id })}
+          onOpenGame={(id) => navigate({ view: 'play', gameId: id })}
         />
       )}
       {portal && (
@@ -125,6 +142,15 @@ export function App() {
         />
       )}
       <CaseDialog projectId={route.caseId} onClose={() => backOr({ view: route.view })} />
+      {gameSeen && (
+        <Suspense fallback={null}>
+          <GameDialog
+            gameId={route.gameId}
+            onClose={() => backOr({ view: route.view })}
+            onPick={(id) => navigate({ view: route.view, gameId: id }, { replace: true })}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

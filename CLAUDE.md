@@ -3,13 +3,13 @@
 - Рабочая папка проекта — `My_road`. Все правки и артефакты проекта храни внутри неё.
 - Портфолио — пиксельная RPG с видом сверху. Посетитель исследует деревню, заходит в здания, чтобы посмотреть проекты, и может пройти тренировочный бой на арене.
 - React и TypeScript отвечают за интерфейс и карточки проектов. Phaser отвечает за игровой мир, движение, переходы и бой.
-- В игре есть площадь, банк с карточкой финтех-проекта, шахматный клуб с тренером (карточка «Шахматный тренер»), тренировочная арена со слизнем и общий цикл дня и ночи.
+- В игре есть площадь, банк с карточкой финтех-проекта, шахматный клуб с тренером (карточка «Шахматный тренер»), тренировочная арена со слизнем, библиотека с мини-играми, фермер с курами и общий цикл дня и ночи.
 - Перед работой прочитай `PROGRESS.md`. Обновляй его по мере завершения задач.
 
 ## Запуск
 
 - `npm install`, затем `npm run dev` → http://localhost:5180 (порт строгий). Сборка: `npm run build`, просмотр сборки: `npm run preview` → http://localhost:4173.
-- Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL). `e2e/portfolio.spec.ts:10` иногда падает по таймингу клавиш: перезапусти его отдельно.
+- Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Быстрый прогон на видеокарте: переменная `E2E_GPU=1` (без неё SwiftShader). Тесты игр и схем: `e2e/games.spec.ts`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL).
 - Деплой: `npm run deploy` (`scripts/deploy.mjs`): сборка здесь, проверка ссылок, отправка готовой `dist` на Vercel через Build Output API (`--prebuilt`). Из GitHub Vercel не собирает (`vercel.json`: `git.deploymentEnabled: false`), потому что ассетов StarterVillage в публичном репозитории нет. Адрес сайта: https://bekzhan-portfolio.vercel.app (проект Vercel `my-road`). Первый раз: `npx vercel login`, `npx vercel link`. Адрес тренера (Render, https://chess-trainer-1rns.onrender.com) лежит в `.env.production`.
 - `vite.config.ts` ищет зависимости только от `index.html` (`optimizeDeps.entries`): HTML-файлы в `work/` не трогают сборку.
 
@@ -29,9 +29,17 @@
 - Контент — из резюме владельца (Bekzhan Zaiyr, Full-Stack Developer): `src/data/profile.ts` (роль, о себе, опыт, навыки, образование, курсы, контакты) и `src/data/projects.ts` (FinTech Expense Analyser — банк, Taxi Booking Platform — мастерская, дверь мастерской открывает кейс). Тексты сайта — по-русски, без длинных тире. Телефон из резюме на сайт не выводится. Ссылка «GitHub» у такси ведёт на профиль: точного репозитория в резюме нет.
 - Шрифты: заголовки — Playfair Display (`@fontsource-variable/playfair-display`, OFL, латиница и кириллица), текст и кнопки — Inter, игровые таблички — Press Start 2P. Coves не подключён (сайт автора закрыт CAPTCHA, лицензию не проверить).
 
+- Окна со снегом и Астаной — `src/landing/nightWindow.ts` (город на canvas, снег в шейдере). После любой правки сцены пересними облегчённый режим: `node scripts/capture-previews.mjs --desk-only`.
+- Мини-игры: `src/games/` (правила в `logic.ts`, список и рекорды в `games.ts`, окно `GameDialog.tsx`). Маршруты `#/game/<id>` и `#/play/game/<id>`. В деревне их открывают триггеры `{ type: 'game' }` в `maps.ts`, куры живут в `VillageScene.ts`. После изменения вида игр: `node scripts/capture-games.mjs`.
+- Схемы проектов: данные `src/schemes/data.ts`, отрисовка `Scheme.tsx`. Пиши в них только подтверждённые факты.
+- На столе есть кружка: «Открыть кофейню» ведёт на `#coffee` (`src/site/Coffee.tsx`). Кнопки шахмат и кофе расставляет `DeskLinks.tsx`.
+- Разделы лендинга: урок (`src/chess/`), карта деревни (`VillageMap.tsx`), результаты работы (`WorkResults.tsx`, цифры в `RESULTS` из `profile.ts`).
+
 ## Шахматный тренер (`chess-trainer/`)
 
-- Отдельный проект в `chess-trainer/` (свой README, запуск `npm --prefix chess-trainer run dev` → http://localhost:5190). В портфолио он виден дважды: шахматы на столе лендинга (`src/landing/chessSet.ts`, кнопка `ChessPlay.tsx`) и шахматный клуб в деревне (`buildClub` в `maps.ts`, `scenes/ClubScene.ts`).
+- Урок на лендинге (`src/chess/ChessLesson.tsx`) берёт ходы из тренера: после правок в `chess-trainer/data/lessons` запусти `node scripts/sync-chess.mjs`. Добавляй только уроки, которые уже опубликованы на сайте тренера. Тест: `e2e/lesson.spec.ts`.
+
+- Отдельный проект в `chess-trainer/` (свой README, запуск `npm --prefix chess-trainer run dev` → http://localhost:5190). В портфолио он виден дважды: шахматы на столе лендинга (`src/landing/chessSet.ts`, кнопки `DeskLinks.tsx`) и шахматный клуб в деревне (`buildClub` в `maps.ts`, `scenes/ClubScene.ts`).
 - «Сыграть в шахматы» на столе видна и сзади, и спереди, рядом с доской (`placeBeside`: не на фигурах, тексте и кнопках), без места — в строке под сценой (`.hero__dock`). Клик: подлёт камеры к доске `CHESS_MS = 1200` (`DeskWorld.playChess`, вид `chess`), ход пешки e2–e3 `PAWN_MS = 400`, затем тренер в этой же вкладке. Облегчённый режим: зум кадра 650 мс. Reduced motion: сразу на сайт. «Назад» из кэша браузера: `pageshow` → `resetChess()`. Замер: `node scripts/measure-chess.mjs [--mobile] [--lite] [--front] [--reduced] [--timing]` (нужны оба dev-сервера).
 - Одна запись и одна ссылка: `chess` в `src/data/projects.ts`. Публичный адрес задаёт `VITE_CHESS_PROJECT_URL` при сборке (образец `.env.example`). Без неё в сборке карточка показывает пометку, локальные адреса не принимаются. Проверка: `npm run build && npm run check:links`.
 - Тесты: `e2e/chess.spec.ts`, `e2e/chess-desk.spec.ts` (3D на программном WebGL). Подробности — `PROGRESS.md`, раздел v3.5.

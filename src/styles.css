@@ -595,24 +595,12 @@ kbd {
   font-size: 0.9rem;
 }
 
-.upcoming {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 2px dashed rgba(43, 29, 20, 0.35);
-}
-
 .section-title {
   margin: 0 0 8px;
   font-family: var(--pixel);
   font-size: 0.65rem;
   line-height: 1.6;
   color: var(--wood);
-}
-
-.upcoming ul {
-  margin: 0;
-  padding-left: 1.2em;
-  line-height: 1.6;
 }
 
 /* ---------- Сенсорное управление ---------- */
@@ -922,3 +910,24 @@ kbd {
     gap: 8px;
   }
 }
+
+/* Сбор кур: счётчик и реплики фермера */
+.hens-hud { margin: 0; font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.toast {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 104px;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  background: var(--parchment);
+  color: var(--text);
+  box-shadow: var(--frame);
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+@media (max-width: 560px) { .toast { top: 150px; } }

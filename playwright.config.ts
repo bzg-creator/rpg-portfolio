@@ -17,6 +17,8 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'http://localhost:5180',
+    // E2E_GPU=1: рисовать на видеокарте (Windows), наборы идут в разы быстрее; без неё SwiftShader
+    ...(process.env.E2E_GPU ? { launchOptions: { args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] } } : {}),
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'off',

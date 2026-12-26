@@ -140,7 +140,7 @@ test.describe('Шахматный клуб в деревне', () => {
     await expect(page).toHaveURL(/#\/play\/case\/chess$/);
     await expect(dialog.getByText(/дебюты, гамбиты и защиты/)).toBeVisible();
     await expect(dialog.getByText(/бот отвечает по-разному/)).toBeVisible();
-    await expect(dialog.getByText(/доиграть партию с ботом/)).toBeVisible();
+    await expect(dialog.getByText(/доиграйте позицию с ботом/)).toBeVisible();
     const img = dialog.locator('.project__shot img');
     await expect(img).toHaveAttribute('alt', /Шахматный тренер/);
     await img.scrollIntoViewIfNeeded();

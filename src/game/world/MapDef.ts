@@ -61,6 +61,8 @@ export interface ObjDef {
 export type TriggerAction =
   | { type: 'door'; target: SceneKey; spawn: string; door?: string; arriveDoor?: string }
   | { type: 'projects'; buildingId?: string }
+  | { type: 'game'; id: string }
+  | { type: 'hens' }
   | { type: 'info'; message: string };
 
 export interface Trigger {
@@ -76,7 +78,7 @@ export interface Trigger {
 
 export interface Label { text: string; x: number; y: number; tone: 'gold' | 'stone' | 'wood' }
 
-export type NpcKind = 'villager' | 'elder' | 'banker' | 'coach' | 'cat' | 'chicken' | 'butterfly';
+export type NpcKind = 'villager' | 'elder' | 'banker' | 'coach' | 'farmer' | 'cat' | 'chicken' | 'butterfly';
 
 export interface NpcDef {
   kind: NpcKind;

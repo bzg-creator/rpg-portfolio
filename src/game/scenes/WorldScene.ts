@@ -43,7 +43,6 @@ export abstract class WorldScene extends Phaser.Scene {
   private activeTrigger: Trigger | null = null;
   private cleanups: Array<() => void> = [];
   private npcs?: Npcs;
-  private timeKey?: Phaser.Input.Keyboard.Key;
   private waterTiles: Array<{ tile: Phaser.Tilemaps.Tile; base: number }> = [];
 
   protected abstract buildMap(): MapDef;
@@ -83,7 +82,9 @@ export abstract class WorldScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.collisionLayer);
     this.physics.add.collider(this.player, this.solids);
     this.controls = new Controls(this);
-    this.timeKey = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.T, false);
+    this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.T, false).on('down', () => {
+      if (!this.controls.locked) cycleForcedPhase();
+    });
     // time.now сцены обновляется только в update — берём время игрового цикла
     this.graceUntil = this.game.loop.time + DOOR_GRACE_MS;
 
@@ -248,7 +249,6 @@ export abstract class WorldScene extends Phaser.Scene {
     this.controls.sync();
     this.lighting.update(time);
     this.npcs?.update(time, delta);
-    if (this.timeKey && Phaser.Input.Keyboard.JustDown(this.timeKey) && !this.controls.locked) cycleForcedPhase();
     if (this.transitioning) {
       this.player.syncDepth();
       return;
@@ -293,11 +293,21 @@ export abstract class WorldScene extends Phaser.Scene {
         this.onOpenProjects();
         EventBus.emit('ui:open-projects', a.buildingId ? { buildingId: a.buildingId } : {});
         break;
+      case 'game':
+        this.player.halt();
+        EventBus.emit('ui:open-game', { id: a.id });
+        break;
+      case 'hens':
+        this.onHens();
+        break;
       case 'info':
         EventBus.emit('game:prompt', { text: a.message, action: trigger.actionLabel });
         break;
     }
   }
+
+  /** Хук: фермер просит собрать кур (только деревня). */
+  protected onHens(): void {}
 
   /** Хук: реакция мира на открытие карточки (сундук в банке и т. п.). */
   protected onOpenProjects(): void {}

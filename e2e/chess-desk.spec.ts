@@ -1,9 +1,9 @@
-import { test, expect, noErrors, SHOTS } from './helpers';
+import { test, expect, noErrors, SHOTS, GL_ARGS } from './helpers';
 import type { Page, Locator } from '@playwright/test';
 import path from 'node:path';
 
 // WebGL на CPU: 3D-сцена стола с шахматами (как в landing.spec.ts)
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } });
+test.use({ launchOptions: { args: GL_ARGS } });
 
 /** В разработке «Сыграть в шахматы» ведёт на локальный тренер (chess-trainer, npm run dev). */
 const CHESS_DEV = 'http://localhost:5190/';

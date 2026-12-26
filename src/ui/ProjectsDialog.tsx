@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { BUILDINGS, PROJECTS, getBuilding, projectsForBuilding, type Project } from '../data/projects';
+import { Scheme } from '../schemes/Scheme';
+import { schemeById } from '../schemes/data';
+import { PROJECTS, getBuilding, projectsForBuilding, type Project } from '../data/projects';
 
 interface Props {
   open: boolean;
@@ -14,7 +16,6 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const downOnBackdrop = useRef(false);
   const titleId = useId();
-  const upcomingId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -28,7 +29,6 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
 
   const building = buildingId ? getBuilding(buildingId) : undefined;
   const projects = building ? projectsForBuilding(building.id) : PROJECTS;
-  const upcoming = BUILDINGS.filter((b) => projectsForBuilding(b.id).length === 0);
 
   return (
     <dialog
@@ -67,18 +67,6 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
             <ProjectCard key={p.id} project={p} />
           ))}
 
-          {!building && upcoming.length > 0 && (
-            <section className="upcoming" aria-labelledby={upcomingId}>
-              <h3 id={upcomingId} className="section-title">Скоро в деревне</h3>
-              <ul>
-                {upcoming.map((b) => (
-                  <li key={b.id}>
-                    <strong>{b.name}</strong>: {b.blurb}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
 
         <footer className="panel__footer">
@@ -110,6 +98,8 @@ export function ProjectCard({ project: p, titled = true }: { project: Project; t
         ))}
       </ul>,
     ]);
+  const scheme = schemeById(p.id);
+  if (scheme) facts.push(['Как устроено', <Scheme def={scheme} />]);
   const links = [p.code, p.demo].filter((l): l is NonNullable<typeof l> => !!l);
   if (links.length || p.linkStatus)
     facts.push([

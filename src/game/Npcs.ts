@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Dir } from './assets';
 import type { NpcDef } from './world/MapDef';
 
-const isHuman = (kind: NpcDef['kind']) => kind === 'villager' || kind === 'elder' || kind === 'banker' || kind === 'coach';
+const isHuman = (kind: NpcDef['kind']) => kind === 'villager' || kind === 'elder' || kind === 'banker' || kind === 'coach' || kind === 'farmer';
 
 interface Walker {
   def: NpcDef;

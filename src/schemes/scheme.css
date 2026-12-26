@@ -1,0 +1,58 @@
+/* Схема проекта. На лендинге тёмная, в окне деревни на пергаменте. */
+.scheme {
+  --s-node: #1d1916;
+  --s-line: #6b5f54;
+  --s-text: var(--l-text);
+  --s-soft: var(--l-muted);
+  --s-lit: var(--l-lamp);
+  --s-lit-node: #3a2a1a;
+  color: var(--s-text);
+}
+.panel .scheme {
+  --s-node: #fff8e8;
+  --s-line: #b79c74;
+  --s-text: var(--text);
+  --s-soft: var(--muted);
+  --s-lit: var(--roof-text);
+  --s-lit-node: var(--gold-hi);
+}
+.scheme__plan { position: relative; }
+.scheme__plan svg { position: absolute; inset: 0; overflow: visible; }
+.scheme__plan path { fill: none; stroke: var(--s-line); stroke-width: 1.5; }
+.scheme__plan path.is-lit { stroke: var(--s-lit); stroke-width: 2.5; stroke-dasharray: 7 6; animation: scheme-flow 900ms linear infinite; }
+@keyframes scheme-flow { to { stroke-dashoffset: -26; } }
+.scheme__node {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--s-line);
+  border-radius: 8px;
+  background: var(--s-node);
+  font-size: 0.98rem;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.panel .scheme__node { border-radius: 0; }
+.scheme__node span { white-space: normal; }
+.scheme__node small { color: var(--s-soft); font-size: 0.82rem; }
+.scheme__node.is-lit { border-color: var(--s-lit); background: var(--s-lit-node); }
+.scheme__steps { display: grid; gap: 0 48px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); margin: 36px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.scheme__steps li { counter-increment: step; }
+.scheme__steps button { display: grid; grid-template-columns: 28px 1fr; width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: none; color: var(--s-soft); font: inherit; line-height: 1.45; text-align: left; cursor: pointer; }
+.scheme__steps button::before { content: counter(step); font-variant-numeric: tabular-nums; }
+.scheme__steps button:hover { color: var(--s-text); }
+.scheme__steps [aria-pressed='true'] { color: var(--s-text); }
+.scheme__steps [aria-pressed='true']::before { color: var(--s-lit); font-weight: 600; }
+.panel .scheme__steps { margin-top: 16px; }
+
+.scheme-pick { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 44px; border-bottom: 1px solid var(--l-line); }
+.scheme-pick button { min-height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--l-muted); font: 500 1rem var(--l-font); cursor: pointer; }
+.scheme-pick button:hover { color: var(--l-text); }
+.scheme-pick [aria-pressed='true'] { color: var(--l-text); border-color: var(--l-lamp); }
+
+@media (max-width: 560px) { .scheme__node { padding: 4px; font-size: 0.8rem; } .scheme__node small { font-size: 0.76rem; } }
+@media (prefers-reduced-motion: reduce) { .scheme__plan path.is-lit { animation: none; } }

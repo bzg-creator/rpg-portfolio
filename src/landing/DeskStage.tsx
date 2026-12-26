@@ -3,7 +3,7 @@ import { DeskWorld, type DeskView } from './DeskWorld';
 import { StaticDesk, type EnterRequest } from './StaticDesk';
 import { loadScreenAssets } from './screen';
 import { prefersReducedMotion } from './easing';
-import { ChessPlay, chessVisible, openChessSite, placeBeside, playSize, revealStage, stageObstacles, type Rect } from './ChessPlay';
+import { DeskLinks, openChessSite, openCoffeeSite, revealStage, stageObstacles, useDeskLinks, type DeskTarget, type Rect } from './DeskLinks';
 
 interface Props {
   /** Лендинг на экране (иначе цикл рендера стоит). */
@@ -29,11 +29,9 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hintRef = useRef<HTMLButtonElement>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
-  const chessRef = useRef<HTMLAnchorElement>(null);
+  const links = useDeskLinks();
   /** Расстановка кнопок поверх сцены (задаётся при создании мира). */
   const placeRef = useRef<() => void>(() => undefined);
-  /** Рядом с доской нет места (узкий экран, доска у края): «Сыграть в шахматы» под сценой. */
-  const [docked, setDocked] = useState(false);
   const worldRef = useRef<DeskWorld | null>(null);
   /** Размер сцены в CSS-пикселях: обновляется при изменении размера, а не читается каждый кадр. */
   const boxRef = useRef({ w: 1, h: 1 });
@@ -87,26 +85,17 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
 
     // препятствия для кнопки шахмат: пересчёт при смене ракурса и размера, а в покое — не чаще раза в 0,6 с
     let obstacles: { key: string; t: number; list: Rect[] } = { key: '', t: 0, list: [] };
-    let side: Parameters<typeof placeBeside>[4];
-    let size: { w: number; h: number } | null = null;
     const placePlay = () => {
-      const k = chessRef.current;
       const v = world.currentView;
       if (v !== 'back' && v !== 'front') return; // во время подлёта кнопка стоит на месте и гаснет
       const box = boxRef.current;
       const now = performance.now();
       const key = `${v},${box.w},${box.h}`;
-      if (obstacles.key !== key || now - obstacles.t > 600) {
+      const measure = obstacles.key !== key || now - obstacles.t > 600;
+      if (measure) {
         obstacles = { key, t: now, list: stageObstacles(wrap, [hintRef.current, ctaRef.current], v === 'front' ? world.screenRect() : null) };
       }
-      if (!size && k && k.offsetWidth > 0) size = playSize(k);
-      const board = world.chessRect();
-      const spot = chessVisible(board, box) ? placeBeside(board, size ?? playSize(null), box, obstacles.list, side) : null;
-      setDocked(!spot);
-      if (!spot || !k || k.classList.contains('stage__play--docked')) return;
-      side = spot.side;
-      k.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
-      k.dataset.placed = '';
+      links.position({ chess: world.chessRect(), coffee: world.coffeeRect() }, box, obstacles.list, measure);
     };
 
     // HTML-кнопки следуют за ноутбуком в кадре
@@ -161,7 +150,7 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
   // кнопка шахмат переехала (под сцену или обратно) или сменился ракурс: место выбираем сразу, не дожидаясь кадра
   useLayoutEffect(() => {
     placeRef.current();
-  }, [docked, view, loaded]);
+  }, [links.docked, view, loaded]);
 
   // «Назад» из тренера: браузер мог вернуть страницу из кэша такой, какой она ушла, — у доски с сыгранным ходом.
   // Возвращаем ракурс, с которого начинали, и пешку на e2: ход можно сыграть снова.
@@ -169,21 +158,22 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
     const onShow = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
       worldRef.current?.resetChess();
-      chessRef.current?.focus({ preventScroll: true });
+      links.buttons.current.chess?.focus({ preventScroll: true });
     };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  const playChess = async () => {
+  const openProject = async (target: DeskTarget) => {
     const world = worldRef.current;
     if (!world) return;
     const v = world.currentView;
     if (v !== 'back' && v !== 'front') return;
     revealStage(wrapRef.current);
-    // подлёт и ход; при reduced motion — сразу (короткое затухание текста даёт CSS)
-    const done = await world.playChess();
-    if (done && worldRef.current === world) openChessSite();
+    const done = await (target === 'chess' ? world.playChess() : world.approachCoffee());
+    if (!done || worldRef.current !== world) return;
+    if (target === 'chess') openChessSite();
+    else openCoffeeSite();
   };
 
   // цикл рендера — только когда сцена видна
@@ -289,14 +279,7 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
       >
         Открыть сайт <span aria-hidden="true">→</span>
       </button>
-      <ChessPlay
-        ref={chessRef}
-        hidden={(view !== 'back' && view !== 'front' && view !== 'chess') || !loaded}
-        busy={view === 'chess'}
-        docked={docked}
-        dock={dock}
-        onPlay={() => void playChess()}
-      />
+      <DeskLinks layout={links} loaded={loaded} view={view} dock={dock} onOpen={openProject} />
       <p className="sr-only" aria-live="polite">
         {view === 'turning'
           ? 'Обходим стол.'
@@ -306,7 +289,7 @@ export default function DeskStage({ visible, initialView, onViewChange, onEnter,
               ? 'Вы за столом. На экране деревня.'
               : view === 'chess'
                 ? 'Подходим к шахматам. Сейчас откроется шахматный тренер.'
-                : ''}
+                : view === 'coffee' ? 'Приближаемся к кружке. Сейчас откроется кофейня.' : ''}
       </p>
     </div>
   );

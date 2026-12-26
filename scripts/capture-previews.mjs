@@ -4,22 +4,25 @@
  *    из неё рисуется экран ноутбука и слой входа;
  *  - public/landing/lite/{wide,narrow}-{back,side,front}.jpg + lite.json — облегчённый режим
  *    (без WebGL, Save-Data или по выбору посетителя): три ракурса стола, где на них дисплей и шахматы.
- * Запуск: node scripts/capture-previews.mjs [http://localhost:5180]
+ * Запуск: node scripts/capture-previews.mjs [http://localhost:5180] [--desk-only] [--software]
  */
 import { chromium } from '@playwright/test';
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const base = process.argv[2] ?? 'http://localhost:5180';
+const base = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? 'http://localhost:5180';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'public', 'landing');
 await mkdir(path.join(out, 'lite'), { recursive: true });
 
-const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
+const args = process.argv.includes('--software')
+  ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+  : ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'];
+const browser = await chromium.launch({ args });
 
 // 1. Деревня в сумерках
-{
+if (!process.argv.includes('--desk-only')) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 960 } });
   await page.goto(`${base}/?time=dusk&shot#/play`);
   await page.waitForFunction(() => window.__portfolio?.scene?.scene?.key === 'Village', null, { timeout: 30000 });
@@ -55,34 +58,42 @@ const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blo
     ['front', 1],
   ];
   const meta = {};
+  const captures = [];
   for (const set of sets) {
     const ctx = await browser.newContext({ viewport: set.viewport, deviceScaleFactor: set.dpr, isMobile: !!set.mobile, hasTouch: !!set.mobile });
     const page = await ctx.newPage();
     await page.goto(`${base}/?full`);
     await page.waitForFunction(() => !!window.__desk, null, { timeout: 60000 });
-    await page.evaluate(() => window.__desk.ready);
-    await page.addStyleTag({
-      content:
-        '.hero__stage::after{display:none!important}.stage__hint,.stage__cta,.lite-toggle{visibility:hidden!important}' +
-        '.hero__copy,.hero__front,.site-nav{visibility:hidden!important}',
-    });
+    await page.evaluate(async (dpr) => {
+      await window.__desk.ready;
+      await document.fonts.ready;
+      window.__desk.stop();
+      window.__desk.renderer.setPixelRatio(dpr);
+    }, set.dpr);
     const stage = page.getByTestId('desk-stage');
     const box = await stage.boundingBox();
     meta[set.name] = { w: Math.round(box.width * set.dpr), h: Math.round(box.height * set.dpr) };
     for (const [name, e] of frames) {
-      const r = await page.evaluate((e) => window.__desk.previewOrbit(e), e);
-      await page.waitForTimeout(600);
-      const jpg = await stage.screenshot({ type: 'jpeg', quality: set.quality });
-      await writeFile(path.join(out, 'lite', `${set.name}-${name}.jpg`), jpg);
+      // Читаем канвас сразу после отрисовки, до очистки буфера WebGL. HTML-кнопки в кадр не попадают.
+      const { r, jpeg } = await page.evaluate(({ e, quality }) => {
+        const r = window.__desk.previewOrbit(e);
+        const jpeg = window.__desk.renderer.domElement.toDataURL('image/jpeg', quality / 100).split(',')[1];
+        return { r, jpeg };
+      }, { e, quality: set.quality });
+      captures.push({ file: `${set.name}-${name}.jpg`, jpeg });
       const f = (v) => Math.round(v * 10000) / 10000;
       meta[set.name][name] = {
         screen: { x: f(r.screen.x / box.width), y: f(r.screen.y / box.height), w: f(r.screen.w / box.width), h: f(r.screen.h / box.height) },
         hint: { x: f(r.hint.x / box.width), y: f(r.hint.y / box.height) },
-        // шахматы на столе: поверх них в облегчённом режиме та же ссылка «Открыть шахматы»
         chess: { x: f(r.chess.x / box.width), y: f(r.chess.y / box.height), w: f(r.chess.w / box.width), h: f(r.chess.h / box.height) },
+        coffee: { x: f(r.coffee.x / box.width), y: f(r.coffee.y / box.height), w: f(r.coffee.w / box.width), h: f(r.coffee.h / box.height) },
       };
     }
     await ctx.close();
+  }
+  // Запись в public может вызвать перезагрузку Vite. Дождёмся всех ракурсов перед сохранением.
+  for (const { file, jpeg } of captures) {
+    await writeFile(path.join(out, 'lite', file), Buffer.from(jpeg, 'base64'));
   }
   await writeFile(path.join(out, 'lite', 'lite.json'), `${JSON.stringify(meta, null, 2)}\n`);
 }

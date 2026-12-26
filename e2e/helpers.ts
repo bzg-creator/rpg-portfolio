@@ -91,3 +91,8 @@ export async function killSlime(page: Page) {
 export function noErrors(errors: string[]) {
   expect(errors, errors.join('\n')).toEqual([]);
 }
+
+/** Аргументы браузера для 3D: SwiftShader по умолчанию, видеокарта с E2E_GPU=1. */
+export const GL_ARGS = process.env.E2E_GPU
+  ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11']
+  : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];

@@ -1,56 +1,27 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import type React from 'react';
-import { getBuilding, PROJECTS } from '../data/projects';
+import { PROJECTS } from '../data/projects';
 import { displayName, displayRole, FALLBACK, PROFILE } from '../data/profile';
 import { hashFor, navigate } from '../site/router';
+import { GamesSection } from '../games/GamesSection';
+import { Schemes } from '../schemes/SchemesSection';
+import { VillageMap } from './VillageMap';
+import { WorkResults } from './WorkResults';
 import { liteDefault, saveLitePref, StaticDesk, type EnterRequest, type LiteView } from './StaticDesk';
 
 const DeskStage = lazy(() => import('./DeskStage'));
+const ChessLesson = lazy(() => import('../chess/ChessLesson'));
+
+const chess = PROJECTS.find((p) => p.id === 'chess')!;
+const coffee = PROJECTS.find((p) => p.id === 'coffee')!;
 
 /** Ракурс стола переживает уход в деревню: вернувшись, посетитель снова сидит перед экраном. */
 let lastView: 'back' | 'front' = 'back';
-
-/** Кадр здания на снимке деревни (public/landing/village-dusk.png, 640×480): центр в мировых пикселях. */
-const BUILDING_SHOT: Record<string, { x: number; y: number }> = {
-  bank: { x: 320, y: 128 },
-  workshop: { x: 136, y: 184 },
-  library: { x: 112, y: 338 },
-  'chess-club': { x: 472, y: 136 },
-};
-
-function shotStyle(buildingId: string): React.CSSProperties | undefined {
-  const c = BUILDING_SHOT[buildingId];
-  if (!c) return undefined;
-  // окно 160×100 мировых пикселей вокруг здания
-  const w = 160;
-  const h = 100;
-  const x = Math.min(640 - w, Math.max(0, c.x - w / 2));
-  const y = Math.min(480 - h, Math.max(0, c.y - h / 2));
-  return {
-    backgroundImage: `url(${import.meta.env.BASE_URL}landing/village-dusk.png)`,
-    backgroundSize: `${(640 / w) * 100}% ${(480 / h) * 100}%`,
-    backgroundPosition: `${(x / (640 - w)) * 100}% ${(y / (480 - h)) * 100}%`,
-  };
-}
-
-/** Одна фраза-факт для первого экрана — из данных, без выдумки. */
-function heroFact(): string {
-  const first = PROJECTS[0];
-  if (!first) return 'Первый проект скоро появится в деревне.';
-  if (PROJECTS.length === 1) {
-    const b = getBuilding(first.buildingId);
-    const title = first.title.charAt(0).toLowerCase() + first.title.slice(1);
-    return b ? `Сейчас открыт ${b.name.toLowerCase()}, в нём ${title}.` : `Сейчас в деревне ${title}.`;
-  }
-  const names = [...new Set(PROJECTS.map((p) => getBuilding(p.buildingId)?.name.toLowerCase()).filter(Boolean))];
-  if (names.length < 2) return `Сейчас в деревне проектов: ${PROJECTS.length}.`;
-  return `Сейчас открыты ${names.slice(0, -1).join(', ')} и ${names[names.length - 1]}.`;
-}
 
 interface Props {
   visible: boolean;
   onEnter: (req: EnterRequest) => void;
   onOpenCase: (projectId: string) => void;
+  onOpenGame: (gameId: string) => void;
   /** Наведение на «Войти в деревню» — игру можно запускать заранее. */
   onPrewarm: () => void;
   /** Посетитель сел перед экраном — заранее скачиваем картинки игры, не запуская её. */
@@ -65,7 +36,47 @@ function scrollToId(e: MouseEvent, id: string): void {
   el.focus({ preventScroll: true });
 }
 
-export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: Props) {
+export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, onPreload }: Props) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const email = PROFILE.contacts.find(c => c.href.startsWith('mailto:'))?.href.slice(7);
+  async function copyAddress() {
+    if (!email) return;
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopyStatus('Адрес скопирован');
+    } catch {
+      setCopyStatus('Выделите адрес и скопируйте вручную');
+    }
+  }
+  /** Меню закрепляется сверху, когда первый экран прокручен. */
+  const [scrolled, setScrolled] = useState(false);
+  /** Доска урока грузится, когда до неё остаётся около экрана прокрутки. */
+  const [lessonWanted, setLessonWanted] = useState(false);
+  const heroRef = useRef<HTMLElement>(null);
+  const lessonRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hero = heroRef.current;
+    const slot = lessonRef.current;
+    if (!hero || !slot) return;
+    const top = new IntersectionObserver(([e]) => e && setScrolled(!e.isIntersecting), { rootMargin: '-72px 0px 0px' });
+    const near = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      setLessonWanted(true);
+      near.disconnect();
+    }, { rootMargin: '900px 0px' });
+    top.observe(hero);
+    near.observe(slot);
+    return () => {
+      top.disconnect();
+      near.disconnect();
+    };
+  }, []);
+
+  const openCase = (id: string, e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onOpenCase(id);
+  };
   const [mode] = useState(liteDefault);
   /** Облегчённый режим: без three.js, три снимка стола. Без WebGL выбора нет. */
   const [lite, setLite] = useState(mode.lite);
@@ -101,6 +112,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
   const atScreen = deskView === 'front' || deskView === 'entering';
   /** Во время входа в кадре только экран: текст вокруг уходит, как в референсе. */
   const entering = deskView === 'entering';
+  const launching = deskView === 'chess' || deskView === 'coffee';
 
   const onView = (v: LiteView) => {
     setDeskView(v);
@@ -112,7 +124,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
   };
 
   const toggleLite = () => {
-    if (entering || deskView === 'chess') return; // экран уже раскрывается в игру или открывается тренер
+    if (entering || launching) return;
     const next = !lite;
     if (lastView === 'front') onPreload(); // новая сцена смонтируется сразу перед экраном
     setLite(next);
@@ -126,7 +138,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
       <a className="skip-link" href="#projects" onClick={(e) => scrollToId(e, 'projects')}>
         К проектам
       </a>
-      <header className="site-nav">
+      <header className={`site-nav${scrolled ? ' site-nav--solid' : ''}`}>
         <a
           className="site-nav__brand"
           href="#/"
@@ -140,32 +152,37 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
             if (deskView === 'front') setBackSignal((n) => n + 1);
           }}
         >
-          <span className="site-nav__mark" aria-hidden="true" />
+          <span className="site-nav__mark" aria-hidden="true">bz</span>
           Мой путь
         </a>
         <nav aria-label="Разделы">
           <ul className="site-nav__links">
             <li><a href="#projects" onClick={(e) => scrollToId(e, 'projects')}>Проекты</a></li>
+            <li className="site-nav__experience"><a href="#games" onClick={(e) => scrollToId(e, 'games')}>Игры</a></li>
+            {PROFILE.experience.length > 0 && <li className="site-nav__experience"><a href="#experience" onClick={(e) => scrollToId(e, 'experience')}>Опыт</a></li>}
             <li><a href="#about" onClick={(e) => scrollToId(e, 'about')}>Обо мне</a></li>
-            <li><a href="#contacts" onClick={(e) => scrollToId(e, 'contacts')}>Контакты</a></li>
+            <li><a className="site-nav__contact" href="#contacts" onClick={(e) => scrollToId(e, 'contacts')}>Контакты <span aria-hidden="true">↗</span></a></li>
           </ul>
         </nav>
       </header>
 
       <main>
         <section
-          className={`hero${atScreen ? ' hero--front' : ''}${entering ? ' hero--entering' : ''}${deskView === 'returning' ? ' hero--returning' : ''}${deskView === 'chess' ? ' hero--chess' : ''}${lite ? ' hero--lite' : ''}`}
+          ref={heroRef}
+          className={`hero${atScreen ? ' hero--front' : ''}${entering ? ' hero--entering' : ''}${deskView === 'returning' ? ' hero--returning' : ''}${launching ? ' hero--chess' : ''}${lite ? ' hero--lite' : ''}`}
           aria-labelledby="hero-title"
         >
           <div className="hero__copy" data-enter>
             {displayRole && <p className="hero__role">{displayRole}</p>}
-            <h1 id="hero-title" className="hero__title">{displayName}</h1>
+            <h1 id="hero-title" className="hero__title">{displayName.split(' ').map((word, index) =>
+              <span key={index}>{index > 0 && ' '}{word}</span>
+            )}</h1>
             <p className="hero__lede">
-              {PROFILE.intro ?? 'Я собрал свои проекты в пиксельную деревню.'} {heroFact()}
+              {PROFILE.intro ?? 'Я собрал свои проекты в пиксельную деревню.'}
             </p>
             <div className="hero__actions">
               <a className="l-btn l-btn--primary" href="#projects" onClick={(e) => scrollToId(e, 'projects')}>
-                Смотреть проекты
+                Смотреть проекты <span aria-hidden="true">↓</span>
               </a>
               <button type="button" className="l-btn l-btn--ghost" onClick={() => onEnter({ kind: 'quick' })} onPointerEnter={lite ? undefined : onPrewarm}>
                 Войти в деревню
@@ -175,7 +192,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
 
           {/* за столом: одна подсказка вместо заголовка */}
           <div className="hero__front" inert={!atScreen}>
-            <p className="hero__note">На экране сама деревня. Нажмите «Открыть сайт», и можно гулять по ней.</p>
+            <p className="hero__note">За экраном целая деревня. Загляните в банк, мастерскую или шахматный клуб.</p>
             <button
               type="button"
               className="desk-btn hero__back"
@@ -202,7 +219,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
           <div ref={setDock} className="hero__dock" />
 
           {!mode.forced && (
-            <button type="button" className="lite-toggle" aria-pressed={lite} onClick={toggleLite} disabled={entering || deskView === 'chess'}>
+            <button type="button" className="lite-toggle" aria-pressed={lite} onClick={toggleLite} disabled={entering || launching}>
               <span className="lite-toggle__switch" aria-hidden="true" />
               Облегчённый режим
             </button>
@@ -211,54 +228,82 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
 
         <section id="projects" className="section" tabIndex={-1} aria-labelledby="projects-title">
           <h2 id="projects-title" className="section__title">Проекты</h2>
-          <ul className="cards">
-            {PROJECTS.map((p) => {
-              const b = getBuilding(p.buildingId);
-              return (
-                <li key={p.id}>
-                  <a
-                    className="card"
-                    href={hashFor({ view: 'landing', caseId: p.id })}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenCase(p.id);
-                    }}
-                  >
-                    {p.screenshot ? (
-                      <img className="card__shot card__shot--img" src={p.screenshot.src} alt={p.screenshot.alt} loading="lazy" />
-                    ) : (
-                      <span className="card__shot" style={shotStyle(p.buildingId)} aria-hidden="true" />
-                    )}
-                    <span className="card__title">{p.title}</span>
-                    <span className="card__text">{p.tagline ?? 'Описание скоро появится.'}</span>
-                    {p.stack && <span className="card__stack">{p.stack.join(', ')}</span>}
-                    <span className="card__foot">
-                      {b && <span className="card__place">В деревне: {b.name.toLowerCase()}</span>}
-                      <span className="card__more" aria-hidden="true">Открыть кейс →</span>
-                    </span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+
+          <article className="chess-project">
+            <header className="chess-project__head">
+              <h3 className="project-title">
+                <a href={hashFor({ view: 'landing', caseId: chess.id })} onClick={(e) => openCase(chess.id, e)}>{chess.title}</a>
+              </h3>
+              <div>
+                <p className="project-text">{chess.tagline} Ниже урок из тренера, его можно сыграть прямо здесь.</p>
+                {chess.stack && <p className="project-stack">{chess.stack.join(', ')}</p>}
+              </div>
+            </header>
+            <div ref={lessonRef} className="chess-project__slot">
+              {lessonWanted && (
+                <Suspense fallback={null}>
+                  <ChessLesson />
+                </Suspense>
+              )}
+            </div>
+          </article>
+
+          <VillageMap onOpenCase={openCase}>
+            <button type="button" className="l-btn l-btn--ghost" onClick={() => onEnter({ kind: 'quick' })} onPointerEnter={lite ? undefined : onPrewarm}>
+              Прогуляться по деревне
+            </button>
+          </VillageMap>
+
+          <article className="coffee-project">
+            <img src={coffee.screenshot!.src} alt={coffee.screenshot!.alt} loading="lazy" />
+            <div className="coffee-project__copy">
+              <h3 className="project-title">
+                <a href={hashFor({ view: 'landing', caseId: coffee.id })} onClick={(e) => openCase(coffee.id, e)}>{coffee.title}</a>
+              </h3>
+              <p className="project-text">{coffee.tagline}</p>
+              <a
+                className="l-btn l-btn--ghost"
+                href={hashFor({ view: 'coffee' })}
+                onClick={(e) => {
+                  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+                  e.preventDefault();
+                  navigate({ view: 'coffee' });
+                }}
+              >
+                Открыть рецепты
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <section id="games" className="section section--games" tabIndex={-1} aria-labelledby="games-title">
+          <h2 id="games-title" className="section__title">Игры</h2>
+          <GamesSection onOpenGame={onOpenGame} onEnter={() => onEnter({ kind: 'quick' })} />
+        </section>
+
+        <section id="schemes" className="section" tabIndex={-1} aria-labelledby="schemes-title">
+          <h2 id="schemes-title" className="section__title">Как это устроено</h2>
+          <Schemes />
         </section>
 
         {PROFILE.experience.length > 0 && (
           <section id="experience" className="section section--experience" tabIndex={-1} aria-labelledby="experience-title">
             <h2 id="experience-title" className="section__title">Опыт</h2>
+            <WorkResults />
             <ol className="jobs">
-              {PROFILE.experience.map((j) => (
+              {PROFILE.experience.map((j, index) => (
                 <li key={j.company} className="job">
                   <div className="job__head">
                     <h3 className="job__role">{j.role}</h3>
                     <p className="job__company">{j.company}, {j.place}</p>
                     <p className="job__period">{j.period}</p>
                   </div>
-                  <ul className="job__points">
-                    {j.points.map((pt) => (
-                      <li key={pt}>{pt}</li>
-                    ))}
-                  </ul>
+                  <details open={index === 0}>
+                    <summary>Что делал в {j.company}</summary>
+                    <ul className="job__points">
+                      {j.points.map((pt) => <li key={pt}>{pt}</li>)}
+                    </ul>
+                  </details>
                 </li>
               ))}
             </ol>
@@ -313,29 +358,33 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
                   </ul>
                 </>
               )}
-              <div id="contacts" className="contacts-block" tabIndex={-1}>
-                <h2 id="contacts-title" className="section__title section__title--small">Контакты</h2>
-                {PROFILE.contacts.length ? (
-                  <ul className="contacts">
-                    {PROFILE.contacts.map((c) => (
-                      <li key={c.href}>
-                        <a href={c.href} {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                          {c.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="section__body">{FALLBACK.contacts}</p>
-                )}
-              </div>
             </div>
           </div>
+        </section>
+
+        <section id="contacts" className="section section--contacts" tabIndex={-1} aria-labelledby="contacts-title">
+          <h2 id="contacts-title" className="section__title section__title--small">Контакты</h2>
+          {email && <a className="contacts__mail" href={`mailto:${email}`}>{email}</a>}
+          <ul className="contacts">
+            {email && (
+              <li>
+                <button type="button" onClick={copyAddress}>
+                  <span role="status">{copyStatus || 'Скопировать почту'}</span>
+                </button>
+              </li>
+            )}
+            {PROFILE.contacts.filter((c) => !c.href.startsWith('mailto:')).map((c) => (
+              <li key={c.href}>
+                <a href={c.href} target="_blank" rel="noopener noreferrer">{c.label} <span aria-hidden="true">↗</span></a>
+              </li>
+            ))}
+          </ul>
+          {!PROFILE.contacts.length && <p className="section__body">{FALLBACK.contacts}</p>}
         </section>
       </main>
 
       <footer className="site-footer">
-        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Ноутбук: Innerscene (CC0).</span>
+        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Ноутбук: Innerscene (CC0). Шахматные фигуры: Colin M.L. Burnett (CC BY-SA 3.0).</span>
       </footer>
     </div>
   );

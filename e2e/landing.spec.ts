@@ -1,9 +1,9 @@
-import { test, expect, waitScene, noErrors, SHOTS } from './helpers';
+import { test, expect, waitScene, noErrors, SHOTS, GL_ARGS } from './helpers';
 import type { Page } from '@playwright/test';
 import path from 'node:path';
 
 // WebGL на CPU — только для 3D-сцены лендинга (игре в headless хватает Canvas, так быстрее)
-test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } });
+test.use({ launchOptions: { args: GL_ARGS } });
 
 const shot = (name: string) => path.join(SHOTS, name);
 const stage = (page: Page) => page.getByTestId('desk-stage');

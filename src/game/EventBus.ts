@@ -23,6 +23,12 @@ export interface EventsMap {
   'ui:cycle-time': undefined;
   /** Открыть карточку проектов (из здания — с его id). */
   'ui:open-projects': { buildingId?: string };
+  /** Открыть мини-игру из деревни; id «all» — список. */
+  'ui:open-game': { id: string };
+  /** Сбор кур: сколько поймано и сколько секунд осталось; null — игра не идёт. */
+  'hens:hud': { caught: number; total: number; left: number } | null;
+  /** Реплика в игре о курах: показывается несколько секунд. */
+  'hens:say': { text: string };
   /** React сообщает, открыт ли модальный слой (блокирует ввод в игре). */
   'ui:dialog': { open: boolean };
   /** Вход через ноутбук: вернуть героя на площадь (кадр совпадёт с экраном ноутбука). */

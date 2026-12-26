@@ -1,6 +1,7 @@
-import { forwardRef, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CHESS_LINK } from '../data/projects';
+import { navigate } from '../site/router';
 
 export interface Rect {
   x: number;
@@ -9,13 +10,8 @@ export interface Rect {
   h: number;
 }
 
-/** Кнопка в фокусе пропадает (смена ракурса, размера окна): фокус переходит на запасную кнопку, а не теряется. */
-export function keepFocus(el: HTMLElement | null, fallback: HTMLElement | null): void {
-  if (el && document.activeElement === el) fallback?.focus({ preventScroll: true });
-}
-
-/** Набор хотя бы наполовину в кадре: иначе кнопку рядом с доской не ставим (узкий экран, край кадра). */
-export function chessVisible(r: Rect, box: { w: number; h: number }): boolean {
+/** На узком экране предмет иногда уходит за край. В этом случае ссылка доступна под сценой. */
+export function objectVisible(r: Rect, box: { w: number; h: number }): boolean {
   if (r.w <= 0 || r.h <= 0) return false;
   const vw = Math.max(0, Math.min(r.x + r.w, box.w) - Math.max(r.x, 0));
   const vh = Math.max(0, Math.min(r.y + r.h, box.h) - Math.max(r.y, 0));
@@ -38,7 +34,7 @@ const overlaps = (a: Rect, b: Rect, m = 0) =>
  * prefer — сторона прошлого кадра: пока она подходит, кнопка не прыгает между сторонами от параллакса.
  * null — места нет (узкий экран, доска у края): кнопка уходит под сцену.
  */
-export function placeBeside(
+function placeBeside(
   board: Rect,
   size: { w: number; h: number },
   box: { w: number; h: number },
@@ -74,7 +70,7 @@ export function stageObstacles(wrap: HTMLElement, own: Array<HTMLElement | null>
   const base = wrap.getBoundingClientRect();
   const els = [
     ...own,
-    ...document.querySelectorAll<HTMLElement>('.hero__copy > *, .hero__front > *, .lite-toggle, .site-nav'),
+    ...document.querySelectorAll<HTMLElement>('.hero__copy > *, .hero__front > *, .lite-toggle, .site-nav:not(.site-nav--solid)'),
   ];
   const out: Rect[] = screen ? [screen] : [];
   for (const el of els) {
@@ -89,7 +85,7 @@ export function stageObstacles(wrap: HTMLElement, own: Array<HTMLElement | null>
 }
 
 /** Размер кнопки: меряем, когда она на странице; до этого — оценка по подписи. */
-export function playSize(el: HTMLElement | null): { w: number; h: number } {
+function playSize(el: HTMLElement | null): { w: number; h: number } {
   if (el && el.offsetWidth > 0) return { w: el.offsetWidth, h: el.offsetHeight };
   return { w: 196, h: 44 };
 }
@@ -114,42 +110,122 @@ export function openChessSite(): void {
   window.location.assign(CHESS_LINK.href);
 }
 
-interface Props {
-  hidden: boolean;
-  /** Идёт подлёт или зум: повторные нажатия ничего не запускают. */
-  busy: boolean;
-  /** Места рядом с доской нет — кнопка в строке под сценой (Landing: .hero__dock). */
-  docked: boolean;
-  dock: HTMLElement | null;
-  /** Обычный клик (без Ctrl/Cmd/Shift и не средней кнопкой): подлёт, ход и переход на сайт. */
-  onPlay: () => void;
+export type DeskTarget = 'chess' | 'coffee';
+const targets: DeskTarget[] = ['chess', 'coffee'];
+let returnToMug = false;
+
+export function openCoffeeSite() {
+  returnToMug = true;
+  navigate({ view: 'coffee' });
 }
 
-const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+/** Обе сцены используют одинаковые границы предметов и правила для клавиатуры. */
+export function useDeskLinks() {
+  const buttons = useRef<Record<DeskTarget, HTMLAnchorElement | null>>({ chess: null, coffee: null });
+  const mug = useRef<HTMLAnchorElement>(null);
+  const sides = useRef<Partial<Record<DeskTarget, Side>>>({ coffee: 'below' });
+  const sizes = useRef<Partial<Record<DeskTarget, { w: number; h: number }>>>({});
+  const [docked, setDocked] = useState({ chess: false, coffee: false });
+  const lastDocked = useRef(docked);
+  const position = (
+    objects: Record<DeskTarget, Rect | null>,
+    box: { w: number; h: number },
+    obstacles: Rect[],
+    measure: boolean,
+  ) => {
+    const taken = [...obstacles];
+    const next = { chess: false, coffee: false };
+    for (const target of targets) {
+      const el = buttons.current[target];
+      const r = objects[target];
+      if (measure || !sizes.current[target]) sizes.current[target] = playSize(el);
+      const size = sizes.current[target]!;
+      const visible = !!r && objectVisible(r, box);
+      const spot = visible ? placeBeside(r, size, box, taken, sides.current[target]) : null;
+      next[target] = !spot;
+      if (target === 'coffee' && mug.current) {
+        mug.current.hidden = !visible;
+        if (visible) {
+          const style = mug.current.style;
+          style.transform = `translate(${Math.round(r.x + r.w * 0.1)}px, ${Math.round(r.y)}px)`;
+          style.width = `${Math.round(r.w * 0.8)}px`;
+          style.height = `${Math.round(r.h)}px`;
+        }
+      }
+      if (!spot) continue;
+      sides.current[target] = spot.side;
+      taken.push({ ...spot, ...size });
+      if (el && !el.classList.contains('stage__play--docked')) {
+        el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
+        el.dataset.placed = '';
+      }
+    }
+    if (lastDocked.current.chess !== next.chess || lastDocked.current.coffee !== next.coffee) {
+      lastDocked.current = next;
+      setDocked(next);
+    }
+  };
+  return { position, buttons, docked, mug };
+}
 
-/**
- * «Сыграть в шахматы»: ссылка на сайт тренера в оформлении кнопки «Открыть ноутбук». Это обычная ссылка:
- * клавиатура (Enter), касание, открытие в новой вкладке по Ctrl/Cmd-клику. Простой клик сначала
- * показывает подлёт к доске и ход пешки, затем открывает сайт в этой же вкладке.
- */
-export const ChessPlay = forwardRef<HTMLAnchorElement, Props>(function ChessPlay({ hidden, busy, docked, dock, onPlay }, ref) {
-  const link = (
-    <a
-      ref={ref}
-      className={`stage__hint stage__play${docked ? ' stage__play--docked' : ''}`}
-      href={CHESS_LINK.href}
-      hidden={hidden}
-      aria-disabled={busy || undefined}
-      data-testid="desk-chess"
-      onClick={(e) => {
-        if (!CHESS_LINK.site || !plainClick(e)) return;
-        e.preventDefault();
-        if (!busy) onPlay();
-      }}
-    >
-      <span className="stage__hint-dot" aria-hidden="true" />
-      Сыграть в шахматы
-    </a>
+interface Props {
+  layout: ReturnType<typeof useDeskLinks>;
+  loaded: boolean;
+  view: string;
+  dock: HTMLElement | null;
+  onOpen: (target: DeskTarget) => void;
+}
+
+export function DeskLinks({ layout, loaded, view, dock, onOpen }: Props) {
+  const { buttons, docked, mug } = layout;
+  const idle = view === 'front' || view === 'back';
+  useLayoutEffect(() => {
+    if (!returnToMug || !loaded || !idle) return;
+    const frame = requestAnimationFrame(() => {
+      buttons.current.coffee?.focus({ preventScroll: true });
+      returnToMug = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [buttons, loaded, idle, docked]);
+
+  function open(e: MouseEvent, target: DeskTarget) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (target === 'chess' && !CHESS_LINK.site) return;
+    e.preventDefault();
+    if (idle) onOpen(target);
+  }
+
+  return (
+    <>
+      {loaded && idle && (
+        <a
+          ref={mug}
+          href="#coffee"
+          aria-hidden="true"
+          tabIndex={-1}
+          data-testid="desk-mug"
+          style={{ position: 'absolute', top: 0, left: 0, borderRadius: '20%' }}
+          onClick={(e) => open(e, 'coffee')}
+        />
+      )}
+      {targets.map((target) => {
+        const link = (
+          <a
+            key={target}
+            ref={(el) => { buttons.current[target] = el; }}
+            className={`stage__hint stage__play${docked[target] ? ' stage__play--docked' : ''}`}
+            href={target === 'chess' ? CHESS_LINK.href : '#coffee'}
+            hidden={!loaded || (!idle && view !== target)}
+            aria-disabled={view === target || undefined}
+            data-testid={`desk-${target}`}
+            onClick={(e) => open(e, target)}
+          >
+            <span className="stage__hint-dot" aria-hidden="true" />
+            {target === 'chess' ? 'Сыграть в шахматы' : 'Открыть кофейню'}
+          </a>
+        );
+        return docked[target] && dock ? createPortal(link, dock, target) : link;
+      })}
+    </>
   );
-  return docked && dock ? createPortal(link, dock) : link;
-});
+}

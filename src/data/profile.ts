@@ -49,7 +49,7 @@ export const PROFILE: Profile = {
   name: 'Bekzhan’s Portfolio',
   fullName: 'Bekzhan Zaiyr',
   role: 'Full-Stack Developer · Астана',
-  intro: 'Пишу на Go, Python, React и TypeScript. Свои проекты я собрал в пиксельную деревню.',
+  intro: 'Пишу сервисы на Go и Python, интерфейсы на React. Мои проекты можно открыть прямо со стола или найти в пиксельной деревне.',
   about:
     'Делаю продакшн-платформу для AML и комплаенса на Go, PostgreSQL, React и TypeScript. ' +
     'Работаю с REST API, производительностью SQL на больших таблицах, интеграциями с государственными данными ' +
@@ -110,6 +110,12 @@ export const PROFILE: Profile = {
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bzg1' },
   ],
 };
+
+/** Измеренные результаты из резюме (AML Academy): из них нарисованы сравнения в разделе «Опыт». */
+export const RESULTS = {
+  query: { rows: '143 млн строк', before: 33.5, after: 0.8 },
+  alarms: { before: 194, after: 17 },
+} as const;
 
 /** Тексты по умолчанию, пока поля профиля не заполнены. */
 export const FALLBACK = {

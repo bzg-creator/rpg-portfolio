@@ -62,6 +62,8 @@ export function bindControls(): () => void {
 export class Controls {
   private readonly keys: KeyMap;
   private wasLocked = false;
+  /** Клавиши, нажатые в этом кадре. JustDown теряет нажатие, если отпускание пришло в том же кадре (низкий FPS). */
+  private readonly tapped = new Set<Phaser.Input.Keyboard.Key>();
 
   constructor(private readonly scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -73,6 +75,9 @@ export class Controls {
       w: add(K.W), a: add(K.A), s: add(K.S), d: add(K.D),
       e: add(K.E), enter: add(K.ENTER), space: add(K.SPACE), j: add(K.J),
     };
+    for (const key of [this.keys.e, this.keys.enter, this.keys.space, this.keys.j]) key.on('down', () => this.tapped.add(key));
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.tapped.clear, this.tapped);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.tapped.clear, this.tapped));
     touchActions.interact = 0;
     touchActions.attack = 0;
   }
@@ -101,7 +106,7 @@ export class Controls {
   /** E / Enter (и пробел вне арены) или сенсорная кнопка. */
   interact(spaceInteracts: boolean): boolean {
     if (uiLocked) return false;
-    const J = Phaser.Input.Keyboard.JustDown;
+    const J = (key: Phaser.Input.Keyboard.Key) => this.tapped.has(key);
     const pressed = J(this.keys.e) || J(this.keys.enter) || (spaceInteracts && J(this.keys.space));
     if (touchActions.interact > 0) {
       touchActions.interact = 0;
@@ -112,7 +117,7 @@ export class Controls {
 
   attack(): boolean {
     if (uiLocked) return false;
-    const J = Phaser.Input.Keyboard.JustDown;
+    const J = (key: Phaser.Input.Keyboard.Key) => this.tapped.has(key);
     const pressed = J(this.keys.space) || J(this.keys.j);
     if (touchActions.attack > 0) {
       touchActions.attack = 0;

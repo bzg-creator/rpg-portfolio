@@ -205,9 +205,9 @@ export function buildVillage(): MapDef {
   b.triggers.push({
     id: 'library-door',
     zone: { x: 104, y: 344, w: 32, h: 28 },
-    prompt: 'Библиотека. Скоро здесь появится следующий проект',
-    actionLabel: 'Постучать',
-    action: { type: 'info', message: 'Библиотека пока закрыта. Следующий проект появится здесь.' },
+    prompt: 'Библиотека: игры на полках',
+    actionLabel: 'Открыть',
+    action: { type: 'game', id: 'all' },
   });
   b.add(prop('flower-pot-red', 154, 356, { w: 8, h: 4 }));
 
@@ -294,8 +294,25 @@ export function buildVillage(): MapDef {
     tree(236, 432, 'round-autumn'), tree(462, 276, 'oak'), tree(176, 270, 'pine'), tree(384, 98, 'oak'), tree(612, 222, 'pine-large'));
   b.add({ key: 'nature/rock-large', x: 600, y: 276, body: { w: 18, h: 6 } }, { key: 'nature/stump', x: 64, y: 404, body: { w: 14, h: 5 } });
 
+  b.triggers.push({
+    id: 'cart',
+    zone: { x: 560, y: 356, w: 56, h: 32 },
+    prompt: 'Повозка: развезти двух пассажиров',
+    actionLabel: 'Сыграть',
+    action: { type: 'game', id: 'taxi' },
+  });
+  // фермер у огорода просит собрать кур
+  b.triggers.push({
+    id: 'farmer',
+    zone: { x: 424, y: 304, w: 44, h: 32 },
+    prompt: 'Фермер: «Куры разбежались по деревне. Поможете?»',
+    actionLabel: 'Помочь',
+    action: { type: 'hens' },
+  });
+
   // ---- Жители и животные
   b.npcs.push(
+    { kind: 'farmer', x: 446, y: 318, facing: 'down' },
     { kind: 'elder', x: 344, y: 240, facing: 'down' },
     { kind: 'villager', x: 248, y: 282, path: [{ x: 248, y: 282 }, { x: 352, y: 282 }] },
     { kind: 'cat', x: 284, y: 256, wander: 24 },
@@ -341,6 +358,13 @@ export function buildBank(): MapDef {
     prompt: 'Банкир: «Показать финтех-проект?»',
     actionLabel: 'Смотреть',
     action: { type: 'projects', buildingId: 'bank' },
+  });
+  b.triggers.push({
+    id: 'names',
+    zone: { x: 204, y: 72, w: 36, h: 40 },
+    prompt: 'Ящик с анкетами: найти двойников',
+    actionLabel: 'Сыграть',
+    action: { type: 'game', id: 'names' },
   });
   b.triggers.push({
     id: 'bank-exit',
@@ -402,6 +426,13 @@ export function buildClub(): MapDef {
     prompt: 'Поговорить с тренером',
     actionLabel: 'Поговорить',
     action: { type: 'projects', buildingId: 'chess-club' },
+  });
+  b.triggers.push({
+    id: 'mate',
+    zone: { x: 178, y: 116, w: 52, h: 30 },
+    prompt: 'Свободная доска: мат в один ход',
+    actionLabel: 'Сыграть',
+    action: { type: 'game', id: 'mate' },
   });
   b.triggers.push({
     id: 'club-exit',

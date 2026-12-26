@@ -6,22 +6,28 @@ import { useCallback, useEffect, useState } from 'react';
  *   #/play             деревня (игра)
  *   #/case/<id>        лендинг + открытый кейс
  *   #/play/case/<id>   игра + открытый кейс
+ *   #/game/<id>        лендинг + мини-игра, #/play/game/<id> то же в деревне; id «all» — список игр
  */
 export interface Route {
-  view: 'landing' | 'play';
+  view: 'landing' | 'play' | 'coffee';
   caseId?: string;
+  gameId?: string;
 }
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (parts[0] === 'coffee') return { view: 'coffee' };
   const view: Route['view'] = parts[0] === 'play' ? 'play' : 'landing';
   const rest = view === 'play' ? parts.slice(1) : parts;
   if (rest[0] === 'case' && rest[1]) return { view, caseId: decodeURIComponent(rest[1]) };
+  if (rest[0] === 'game') return { view, gameId: rest[1] ? decodeURIComponent(rest[1]) : 'all' };
   return { view };
 }
 
 export function hashFor(r: Route): string {
+  if (r.view === 'coffee') return '#coffee';
   const base = r.view === 'play' ? '#/play' : '#/';
+  if (r.gameId) return `${r.view === 'play' ? '#/play' : '#'}/game/${encodeURIComponent(r.gameId)}`;
   if (!r.caseId) return base;
   return `${r.view === 'play' ? '#/play' : '#'}/case/${encodeURIComponent(r.caseId)}`;
 }

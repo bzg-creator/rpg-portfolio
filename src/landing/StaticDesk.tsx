@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cssBezier, DOLLY_EASE, prefersReducedMotion } from './easing';
-import { ChessPlay, chessVisible, openChessSite, placeBeside, playSize, revealStage, stageObstacles } from './ChessPlay';
+import { DeskLinks, objectVisible, openChessSite, openCoffeeSite, revealStage, stageObstacles, useDeskLinks, type DeskTarget } from './DeskLinks';
+import type { DeskView } from './DeskWorld';
 
 export interface StageRect {
   x: number;
@@ -21,7 +22,7 @@ export type EnterRequest =
   | { kind: 'quick' };
 
 /** Ракурс стола в облегчённом режиме — те же значения, что у 3D-сцены. */
-export type LiteView = 'back' | 'turning' | 'front' | 'returning' | 'entering' | 'chess';
+export type LiteView = DeskView;
 
 // ------------------------------------------------------------------ выбор режима
 
@@ -82,6 +83,7 @@ interface FrameMeta {
   hint: { x: number; y: number };
   /** Шахматы на столе (в старых снимках без шахмат поля нет). */
   chess?: StageRect;
+  coffee?: StageRect;
 }
 type LiteMeta = Record<SetName, { w: number; h: number } & Record<Frame, FrameMeta>>;
 
@@ -173,7 +175,7 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
   /** Номер текущего облёта: облёт, который пережил уход в деревню или вход, после await ничего не меняет. */
   const runId = useRef(0);
   /** Кадр, с которого начался зум к доске: на нём зум и идёт, к нему возвращаемся по «Назад» из тренера. */
-  const chessFrom = useRef<'back' | 'front'>('back');
+  const launchFrom = useRef<'back' | 'front'>('back');
 
   const setView = (v: LiteView) => {
     if (!alive.current) return;
@@ -210,28 +212,21 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
   const m = meta?.[set];
   const map = m && box.w > 0 ? coverMap(box, m) : null;
   // во время облёта виден исходный кадр, остальные проявляются или уходят поверх (их видимость держат анимации)
-  const shown: Frame = view === 'chess' ? chessFrom.current : view === 'back' || view === 'turning' ? 'back' : 'front';
+  const shown: Frame = view === 'chess' || view === 'coffee' ? launchFrom.current : view === 'back' || view === 'turning' ? 'back' : 'front';
   const hint = map && m ? map.point(m.back.hint.x, m.back.hint.y) : null;
   const screen = map && m ? map.rect(m.front.screen) : null;
-  /** Доска на кадре, который сейчас на экране (сзади и спереди она в разных местах). */
-  const chessMeta = m ? (shown === 'back' ? m.back.chess : m.front.chess) : undefined;
-  const chess = map && chessMeta ? map.rect(chessMeta) : null;
-  const chessRef = useRef<HTMLAnchorElement>(null);
-  /** Рядом с доской нет места (узкий экран, доска у края): кнопка под сценой. */
-  const [docked, setDocked] = useState(false);
-  const chessSide = useRef<Parameters<typeof placeBeside>[4]>(undefined);
+  const links = useDeskLinks();
+  const frame = m?.[shown];
+  const objects = {
+    chess: map && frame?.chess ? map.rect(frame.chess) : null,
+    coffee: map && frame?.coffee ? map.rect(frame.coffee) : null,
+  };
   // без списка зависимостей: chess, screen и box — новые объекты на каждый рендер; рендеры здесь редкие
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el || (view !== 'back' && view !== 'front')) return;
-    const k = chessRef.current;
     const obstacles = stageObstacles(el, [hintRef.current, ctaRef.current], view === 'front' ? screen : null);
-    const spot = chess && chessVisible(chess, box) ? placeBeside(chess, playSize(k), box, obstacles, chessSide.current) : null;
-    setDocked(!spot);
-    if (!spot || !k || k.classList.contains('stage__play--docked')) return;
-    chessSide.current = spot.side;
-    k.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
-    k.dataset.placed = '';
+    links.position(objects, box, obstacles, true);
   });
 
   /** Ждём окончания анимаций облёта; false — облёт прерван (смена режима, уход со страницы). */
@@ -356,21 +351,21 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  /** «Сыграть в шахматы»: кадр приближается к доске, затем сайт тренера в этой же вкладке. Повторный клик ничего не делает. */
-  const playChess = async () => {
+  const openProject = async (target: DeskTarget) => {
     if (view !== 'back' && view !== 'front') return;
     const from = view;
     const img = imgs.current[from];
     const run = ++runId.current;
-    chessFrom.current = from;
-    setView('chess');
+    launchFrom.current = from;
+    setView(target);
     revealStage(wrapRef.current);
-    if (img && chess && !prefersReducedMotion()) {
-      // центр доски идёт к центру сцены, кадр растёт, пока доска не займёт около 70% сцены;
+    const rect = objects[target];
+    if (img && rect && objectVisible(rect, box) && !prefersReducedMotion()) {
+      // Камера приближает выбранный предмет.
       // сдвиг ограничен так, чтобы увеличенный кадр закрывал всю сцену (без пустых полос у края)
-      const s = Math.max(1.3, Math.min(2.2, (box.w * 0.7) / chess.w, (box.h * 0.7) / chess.h));
-      const cx = Math.max(0, Math.min(box.w, chess.x + chess.w / 2));
-      const cy = Math.max(0, Math.min(box.h, chess.y + chess.h / 2));
+      const s = Math.max(1.3, Math.min(2.2, (box.w * 0.7) / rect.w, (box.h * 0.7) / rect.h));
+      const cx = Math.max(0, Math.min(box.w, rect.x + rect.w / 2));
+      const cy = Math.max(0, Math.min(box.h, rect.y + rect.h / 2));
       const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
       const dx = clamp(box.w / 2 - cx, (1 - s) * (box.w - cx), (s - 1) * cx);
       const dy = clamp(box.h / 2 - cy, (1 - s) * (box.h - cy), (s - 1) * cy);
@@ -382,7 +377,9 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
       anims.current = [zoom];
       if (!(await settle()) || run !== runId.current) return;
     }
-    if (alive.current && run === runId.current) openChessSite();
+    if (!alive.current || run !== runId.current) return;
+    if (target === 'chess') openChessSite();
+    else openCoffeeSite();
   };
 
   // «Назад» из тренера: страница могла вернуться из кэша приближенной к доске — возвращаем исходный кадр
@@ -392,8 +389,8 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
       runId.current++;
       anims.current.forEach((a) => a.cancel());
       anims.current = [];
-      setView(chessFrom.current);
-      chessRef.current?.focus({ preventScroll: true });
+      setView(launchFrom.current);
+      links.buttons.current.chess?.focus({ preventScroll: true });
     };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
@@ -422,7 +419,7 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
             }}
             className={`stage__still stage__still--${f}${f === shown ? ' is-shown' : ''}`}
             src={src(f, 'wide')}
-            alt={f === shown ? (f === 'back' ? 'Рабочий стол вечером, ноутбук стоит крышкой к вам' : 'Рабочий стол вечером: на экране ноутбука пиксельная деревня, рядом шахматы') : ''}
+            alt={f === shown ? (f === 'back' ? 'Рабочий стол вечером, ноутбук стоит крышкой к вам, рядом шахматы и кружка кофе' : 'На экране ноутбука пиксельная деревня, рядом шахматы и кружка кофе') : ''}
             aria-hidden={f === shown ? undefined : true}
             decoding="async"
             fetchPriority={f === initialView ? 'high' : 'low'}
@@ -451,14 +448,7 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
       >
         Открыть сайт <span aria-hidden="true">→</span>
       </button>
-      <ChessPlay
-        ref={chessRef}
-        hidden={(view !== 'back' && view !== 'front' && view !== 'chess') || !map}
-        busy={view === 'chess'}
-        docked={docked}
-        dock={dock}
-        onPlay={() => void playChess()}
-      />
+      <DeskLinks layout={links} loaded={!!map} view={view} dock={dock} onOpen={openProject} />
       <p className="sr-only" aria-live="polite">
         {view === 'turning'
           ? 'Обходим стол.'
@@ -468,7 +458,7 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
               ? 'Вы за столом. На экране деревня.'
               : view === 'chess'
                 ? 'Подходим к шахматам. Сейчас откроется шахматный тренер.'
-                : ''}
+                : view === 'coffee' ? 'Приближаемся к кружке. Сейчас откроется кофейня.' : ''}
       </p>
     </div>
   );
