@@ -60,7 +60,7 @@ export function App() {
   // на лендинге страница прокручивается, в игре — нет; заголовок вкладки — по экрану
   useEffect(() => {
     document.documentElement.classList.toggle('is-playing', playing);
-    document.title = coffee ? 'Пауза · Кофе дома' : route.gameId
+    document.title = coffee ? 'Откуда кофе и как его сварить' : route.gameId
       ? 'Мой путь. Игры'
       : route.caseId
       ? 'Мой путь. Кейс'

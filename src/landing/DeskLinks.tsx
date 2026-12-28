@@ -133,15 +133,31 @@ export function useDeskLinks() {
     obstacles: Rect[],
     measure: boolean,
   ) => {
-    const taken = [...obstacles];
     const next = { chess: false, coffee: false };
+    for (const target of targets) if (measure || !sizes.current[target]) sizes.current[target] = playSize(buttons.current[target]);
+    const solve = (order: DeskTarget[]) => {
+      const taken = [...obstacles];
+      const spots: Partial<Record<DeskTarget, ReturnType<typeof placeBeside>>> = {};
+      for (const target of order) {
+        const r = objects[target];
+        const size = sizes.current[target]!;
+        const spot = r && objectVisible(r, box) ? placeBeside(r, size, box, taken, sides.current[target]) : null;
+        spots[target] = spot;
+        if (spot) taken.push({ ...spot, ...size });
+      }
+      return spots;
+    };
+    let spots = solve(targets);
+    // на узком экране шахматная кнопка может занять место кофейной: пробуем обратный порядок
+    if (!spots.chess || !spots.coffee) {
+      const other = solve([...targets].reverse());
+      if (other.chess && other.coffee) spots = other;
+    }
     for (const target of targets) {
       const el = buttons.current[target];
       const r = objects[target];
-      if (measure || !sizes.current[target]) sizes.current[target] = playSize(el);
-      const size = sizes.current[target]!;
       const visible = !!r && objectVisible(r, box);
-      const spot = visible ? placeBeside(r, size, box, taken, sides.current[target]) : null;
+      const spot = spots[target] ?? null;
       next[target] = !spot;
       if (target === 'coffee' && mug.current) {
         mug.current.hidden = !visible;
@@ -154,7 +170,6 @@ export function useDeskLinks() {
       }
       if (!spot) continue;
       sides.current[target] = spot.side;
-      taken.push({ ...spot, ...size });
       if (el && !el.classList.contains('stage__play--docked')) {
         el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
         el.dataset.placed = '';

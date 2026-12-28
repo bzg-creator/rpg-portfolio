@@ -6,7 +6,7 @@ import { bezier, DOLLY_EASE, orbitEase } from './easing';
 import { drawScreen, type ScreenAssets } from './screen';
 import { createChessSet, type ChessSet } from './chessSet';
 import { createCoffeeMug } from './coffeeMug';
-import { createNightWindow, type NightWindow } from './nightWindow';
+import { createNightWindow, nightWindowReady, type NightWindow } from './nightWindow';
 
 /**
  * Рабочий стол в сумерках. Главный объект — ноутбук 15,6″ (CC0, Innerscene, public/landing/models/laptop.glb):
@@ -264,14 +264,14 @@ export class DeskWorld {
 
     // Угловое остекление напротив камеры заднего ракурса: на его фоне читается крышка ноутбука.
     // Панорама продолжается через угол, поэтому доли города идут подряд.
-    const corner = createNightWindow(1.5, 1.75, [0.12, 0.42], 1);
+    const corner = createNightWindow(1.5, 1.75, { at: [0.755, 0.66], scale: 0.27 }, 1);
     corner.group.position.set(-1.84, 1.47, 2.38);
     corner.group.rotation.y = Math.PI;
-    const wide = createNightWindow(3.0, 1.75, [0.42, 0.98], 2);
+    const wide = createNightWindow(3.0, 1.75, { at: [0.33, 0.66], scale: 0.24 }, 2);
     wide.group.position.set(-2.58, 1.47, 0.88);
     wide.group.rotation.y = Math.PI / 2;
     // Окно за ноутбуком: видно, когда посетитель сел за стол.
-    const behind = createNightWindow(2.1, 1.1, [-0.22, 0.5], 2, 0.6);
+    const behind = createNightWindow(2.1, 1.1, { at: [0.62, 0.62], scale: 0.3 }, 2, 0.6);
     behind.group.position.set(0.56, 1.15, -1.48);
     this.windows = [corner, wide, behind];
     s.add(...this.windows.map((w) => w.group));
@@ -416,6 +416,7 @@ export class DeskWorld {
     // Шейдеры всех предметов собираем до показа сцены. Иначе лампа, кружка, полка и стекло экрана,
     // которых нет в заднем кадре, компилируются в момент, когда попадают в кадр, — посреди облёта
     // (на D3D11 это 0,5–1,2 с на кадр: камера стоит, потом перескакивает).
+    await nightWindowReady();
     this.renderer.initTexture(this.screenTex);
     try {
       await this.renderer.compileAsync(this.scene, this.camera);

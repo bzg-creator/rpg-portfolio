@@ -29,10 +29,10 @@
 - Контент — из резюме владельца (Bekzhan Zaiyr, Full-Stack Developer): `src/data/profile.ts` (роль, о себе, опыт, навыки, образование, курсы, контакты) и `src/data/projects.ts` (FinTech Expense Analyser — банк, Taxi Booking Platform — мастерская, дверь мастерской открывает кейс). Тексты сайта — по-русски, без длинных тире. Телефон из резюме на сайт не выводится. Ссылка «GitHub» у такси ведёт на профиль: точного репозитория в резюме нет.
 - Шрифты: заголовки — Playfair Display (`@fontsource-variable/playfair-display`, OFL, латиница и кириллица), текст и кнопки — Inter, игровые таблички — Press Start 2P. Coves не подключён (сайт автора закрыт CAPTCHA, лицензию не проверить).
 
-- Окна со снегом и Астаной — `src/landing/nightWindow.ts` (город на canvas, снег в шейдере). После любой правки сцены пересними облегчённый режим: `node scripts/capture-previews.mjs --desk-only`.
+- Окна со снегом и Астаной — `src/landing/nightWindow.ts` (фото Астаны `public/landing/astana-night.jpg`, CC BY-SA 4.0, автор указан в подвале; снег и иней в шейдере). После любой правки сцены пересними облегчённый режим: `node scripts/capture-previews.mjs --desk-only`.
 - Мини-игры: `src/games/` (правила в `logic.ts`, список и рекорды в `games.ts`, окно `GameDialog.tsx`). Маршруты `#/game/<id>` и `#/play/game/<id>`. В деревне их открывают триггеры `{ type: 'game' }` в `maps.ts`, куры живут в `VillageScene.ts`. После изменения вида игр: `node scripts/capture-games.mjs`.
 - Схемы проектов: данные `src/schemes/data.ts`, отрисовка `Scheme.tsx`. Пиши в них только подтверждённые факты.
-- На столе есть кружка: «Открыть кофейню» ведёт на `#coffee` (`src/site/Coffee.tsx`). Кнопки шахмат и кофе расставляет `DeskLinks.tsx`.
+- На столе есть кружка: «Открыть кофейню» ведёт на `#coffee` (`src/site/Coffee.tsx`): глобус и карточки зёрен из `src/coffee/` (`origins.ts` — лоты, цены и дата сверки `CHECKED`, обновляй их вместе по страницам магазинов; `Globe.ts` — three.js; `photos.ts` — авторы фото), ниже рецепты. Кадр глобуса для главной: `node scripts/capture-globe.mjs`. Тест: `e2e/globe.spec.ts`. Кнопки шахмат и кофе расставляет `DeskLinks.tsx`.
 - Разделы лендинга: урок (`src/chess/`), карта деревни (`VillageMap.tsx`), результаты работы (`WorkResults.tsx`, цифры в `RESULTS` из `profile.ts`).
 
 ## Шахматный тренер (`chess-trainer/`)

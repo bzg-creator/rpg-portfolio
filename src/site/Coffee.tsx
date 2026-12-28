@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { OriginsMap } from '../coffee/OriginsMap';
 import { backOr } from './router';
 import './coffee.css';
 
@@ -94,8 +95,13 @@ function Timer({ steps }: { steps: ReturnType<Brew['steps']> }) {
 export default function Coffee() {
   const [method, setMethod] = useState(brews[0]!);
   const [water, setWater] = useState(250);
+  const recipe = useRef<HTMLHeadingElement>(null);
   const dose = Math.round(water * 10 / method.ratio) / 10;
   const back = () => backOr({ view: 'landing' });
+  const toRecipe = () => {
+    recipe.current?.focus({ preventScroll: true });
+    recipe.current?.closest('section')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   useEffect(() => {
     function onEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') back();
@@ -104,33 +110,31 @@ export default function Coffee() {
     return () => document.removeEventListener('keydown', onEscape);
   }, []);
   return (
-    <main className="brew">
-      <header>
-        <button className="brew-back" onClick={back}>← К рабочему столу</button>
-        <span>Пауза.</span>
-      </header>
-      <div className="brew-layout">
-        <figure>
-          <img src={`${import.meta.env.BASE_URL}projects/coffee.webp`} alt="Кофе в бордовой керамической кружке на утреннем солнце" />
-          <figcaption>Пауза<br />на кофе.</figcaption>
-        </figure>
-        <section aria-label="Рецепт заваривания">
-          <h1>Кофе дома</h1>
-          <div role="group" aria-label="Способ заваривания" className="brew-methods">
-            {brews.map((brew) => <button key={brew.name} aria-pressed={method === brew} onClick={() => setMethod(brew)}>{brew.name}</button>)}
+    <main className="coffee">
+      <OriginsMap onBack={back} onBrew={toRecipe} />
+      <section className="brew" aria-label="Рецепт заваривания">
+        <div className="brew-layout">
+          <figure>
+            <img src={`${import.meta.env.BASE_URL}projects/coffee.webp`} alt="Кофе в бордовой керамической кружке на утреннем солнце" loading="lazy" />
+          </figure>
+          <div className="brew-recipe">
+            <h2 ref={recipe} tabIndex={-1}>Кофе дома</h2>
+            <div role="group" aria-label="Способ заваривания" className="brew-methods">
+              {brews.map((brew) => <button key={brew.name} aria-pressed={method === brew} onClick={() => setMethod(brew)}>{brew.name}</button>)}
+            </div>
+            <label className="brew-water">Вода <strong>{water} мл</strong>
+              <input type="range" min={150} max={500} step={25} value={water} aria-label="Вода в миллилитрах" onChange={e => setWater(e.currentTarget.valueAsNumber)} />
+            </label>
+            <dl>
+              <div><dt>Кофе</dt><dd>{dose.toLocaleString('ru-RU')} г</dd></div>
+              <div><dt>Температура</dt><dd>{method.temperature}°</dd></div>
+              <div><dt>Помол</dt><dd>{method.grind}</dd></div>
+            </dl>
+            <p>{method.tip}</p>
+            <Timer key={method.name} steps={method.steps(water, dose)} />
           </div>
-          <label className="brew-water">Вода <strong>{water} мл</strong>
-            <input type="range" min={150} max={500} step={25} value={water} aria-label="Вода в миллилитрах" onChange={e => setWater(e.currentTarget.valueAsNumber)} />
-          </label>
-          <dl>
-            <div><dt>Кофе</dt><dd>{dose.toLocaleString('ru-RU')} г</dd></div>
-            <div><dt>Вода</dt><dd>{method.temperature} °C</dd></div>
-            <div><dt>Помол</dt><dd>{method.grind}</dd></div>
-          </dl>
-          <p>{method.tip}</p>
-          <Timer key={method.name} steps={method.steps(water, dose)} />
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

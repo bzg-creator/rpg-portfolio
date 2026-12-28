@@ -860,8 +860,8 @@ html.is-playing body {
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 16px clamp(28px, 4.5vw, 72px);
-  align-items: end;
-  margin-bottom: 40px;
+  align-items: start;
+  margin-bottom: 32px;
 }
 /* высота доски зарезервирована: пока урок грузится, страница не прыгает */
 .chess-project__slot { min-height: min(50vw, 720px); }
@@ -872,7 +872,7 @@ html.is-playing body {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: clamp(28px, 4.5vw, 72px);
   align-items: center;
-  margin-top: clamp(72px, 9vw, 136px);
+  margin-top: clamp(64px, 6vw, 88px);
 }
 .village__map {
   position: relative;
@@ -884,7 +884,7 @@ html.is-playing body {
 .village__world {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 142%;
+  width: 125%;
   transform-origin: 0 0;
   transition: transform 700ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -912,11 +912,11 @@ html.is-playing body {
 .coffee-project {
   position: relative;
   overflow: hidden;
-  margin-top: clamp(72px, 9vw, 136px);
+  margin-top: clamp(64px, 6vw, 88px);
   border-radius: 12px;
 }
-.coffee-project img { display: block; width: 100%; height: clamp(420px, 40vw, 600px); object-fit: cover; object-position: 50% 42%; }
-.coffee-project::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #120a06f2, #120a06b8 34%, transparent 66%); }
+.coffee-project img { display: block; width: 100%; height: clamp(420px, 40vw, 600px); object-fit: cover; object-position: 70% 50%; }
+.coffee-project::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #15100d 12%, #15100d99 34%, transparent 52%); }
 .coffee-project__copy { position: absolute; z-index: 1; inset: auto auto 0 0; display: grid; justify-items: start; gap: 16px; max-width: 500px; padding: clamp(24px, 4vw, 56px); }
 .coffee-project__copy .l-btn { margin-top: 8px; }
 
@@ -950,7 +950,9 @@ html.is-playing body {
 .alarms.is-seen .alarms__dots i:not(.is-kept) { opacity: 0.14; }
 
 /* ---------- Контакты ---------- */
-.section--contacts { background: #1a1613; }
+.section--contacts { position: relative; isolation: isolate; overflow: hidden; justify-content: flex-start; min-height: min(86svh, 780px); background: #131a2c; }
+.contacts__city { position: absolute; z-index: -2; inset: auto 0 0; width: 100%; height: 74%; object-fit: cover; object-position: 60% 46%; }
+.section--contacts::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#131a2c 26%, #131a2ce0 40%, #131a2c66 58%, transparent 76%); pointer-events: none; }
 .site .contacts__mail {
   align-self: flex-start;
   font: 500 clamp(1.7rem, 6.2vw, 5.5rem)/1.1 var(--l-display);
@@ -1159,7 +1161,10 @@ html.is-playing body {
 }
 
 @media (max-width: 660px) {
-  .coffee-project img { height: 520px; object-position: 58% 50%; }
+  .section--contacts { min-height: 640px; }
+  .contacts__city { height: 66%; object-position: 79% 40%; }
+  .section--contacts::before { background: linear-gradient(#131a2c 35%, #131a2c80 52%, transparent 66%); }
+  .coffee-project img { height: 520px; object-position: 74% 0; }
   .coffee-project::after { background: linear-gradient(transparent 20%, #120a06d9 58%, #120a06f7); }
 }
 @media (max-width: 480px) {

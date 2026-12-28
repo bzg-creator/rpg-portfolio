@@ -270,7 +270,7 @@ export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, o
                   navigate({ view: 'coffee' });
                 }}
               >
-                Открыть рецепты
+                Открыть глобус
               </a>
             </div>
           </article>
@@ -363,6 +363,7 @@ export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, o
         </section>
 
         <section id="contacts" className="section section--contacts" tabIndex={-1} aria-labelledby="contacts-title">
+          <img className="contacts__city" src={`${import.meta.env.BASE_URL}landing/astana-night.jpg`} alt="" loading="lazy" />
           <h2 id="contacts-title" className="section__title section__title--small">Контакты</h2>
           {email && <a className="contacts__mail" href={`mailto:${email}`}>{email}</a>}
           <ul className="contacts">
@@ -384,7 +385,7 @@ export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, o
       </main>
 
       <footer className="site-footer">
-        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Ноутбук: Innerscene (CC0). Шахматные фигуры: Colin M.L. Burnett (CC BY-SA 3.0).</span>
+        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Ноутбук: Innerscene (CC0). Шахматные фигуры: Colin M.L. Burnett (CC BY-SA 3.0). Ночная Астана: <a href="https://commons.wikimedia.org/wiki/File:Night_at_Esil_District,_Astana_(P1190721).jpg" target="_blank" rel="noopener noreferrer">Matti Blume</a> (CC BY-SA 4.0), обработка. Снимок Земли: NASA.</span>
       </footer>
     </div>
   );

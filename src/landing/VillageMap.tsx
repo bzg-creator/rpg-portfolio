@@ -5,9 +5,9 @@ import { hashFor } from '../site/router';
 /** Снимок деревни (public/landing/village-dusk.png) в мировых пикселях. */
 const WORLD = { w: 640, h: 480 };
 /** Во сколько раз мир шире окна карты в покое. */
-const BASE = 1.42;
+const BASE = 1.25;
 const ZOOM = 1.75;
-const REST = { x: 292, y: 206 };
+const REST = { x: 318, y: 210 };
 /** Здание на снимке: центр и размер области, на которую можно нажать. */
 const SPOTS: Record<string, { x: number; y: number; w: number; h: number }> = {
   bank: { x: 320, y: 128, w: 112, h: 92 },
