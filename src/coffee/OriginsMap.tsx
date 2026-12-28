@@ -86,9 +86,9 @@ function LotCard({ origin, lot, onLot, onBrew }: { origin: Origin; lot: Lot; onL
   );
 }
 
-export function OriginsMap({ onBack, onBrew }: { onBack: () => void; onBrew: () => void }) {
-  const [origin, setOrigin] = useState<Origin>(ORIGINS[0]!);
-  const [lot, setLot] = useState<Lot>(ORIGINS[0]!.lots[0]!);
+export interface Choice { origin: Origin; lot: Lot }
+
+export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }: { choice: Choice; onChoice: (next: Choice) => void; onBack: () => void; onBrew: () => void }) {
   const [flat, setFlat] = useState(() => liteDefault().lite);
   const [ready, setReady] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -102,9 +102,8 @@ export function OriginsMap({ onBack, onBrew }: { onBack: () => void; onBrew: () 
   const pick = useCallback((id: string) => {
     const next = ORIGINS.find((o) => o.id === id);
     if (!next) return;
-    setOrigin(next);
-    setLot(next.lots[0]!);
-  }, []);
+    onChoice({ origin: next, lot: next.lots[0]! });
+  }, [onChoice]);
 
   /** Подписи поверх шара: выбранная и под курсором важнее, пересекающиеся скрываем. */
   const place = useCallback((points: GlobeLabel[]) => {
@@ -208,7 +207,7 @@ export function OriginsMap({ onBack, onBrew }: { onBack: () => void; onBrew: () 
           <button key={o.id} type="button" aria-pressed={o === origin} onClick={() => pick(o.id)}>{o.name}</button>
         ))}
       </div>
-      <LotCard origin={origin} lot={lot} onLot={setLot} onBrew={onBrew} />
+      <LotCard origin={origin} lot={lot} onLot={(next) => onChoice({ origin, lot: next })} onBrew={onBrew} />
       <p className="sr-only" role="status">{origin.name}: {lot.name}</p>
       <p className="origins__credit">
         Снимок Земли: NASA. Границы: Natural Earth.{photo && <> Фото: <a href={photo.url} target="_blank" rel="noreferrer">{photo.author}</a>, {photo.license}.</>}

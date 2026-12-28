@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { OriginsMap } from '../coffee/OriginsMap';
+import { OriginsMap, type Choice } from '../coffee/OriginsMap';
+import { ORIGINS, SHOPS } from '../coffee/origins';
+import { GEAR, GEAR_CHECKED } from '../coffee/gear';
 import { BrewCanvas } from '../coffee/BrewCanvas';
 import type { BrewKind } from '../coffee/brewScene';
 import { backOr } from './router';
@@ -11,13 +13,15 @@ interface Brew {
   grind: string;
   temperature: number;
   ratio: number;
+  /** Сколько воды влезает в посуду из кадра. */
+  most: number;
   tip: string;
   steps: (water: number, dose: number) => { at: number; text: string }[];
 }
 
 const brews: Brew[] = [
   {
-    kind: 'cone', name: 'Воронка', grind: 'Средний', temperature: 94, ratio: 16,
+    kind: 'cone', name: 'Воронка', grind: 'Средний', temperature: 94, ratio: 16, most: 500,
     tip: 'Промойте бумажный фильтр горячей водой, слейте её и засыпьте кофе. Слегка встряхните воронку, чтобы разровнять слой.',
     steps: (water, dose) => [
       { at: 0, text: `Смочите весь кофе. На весах должно быть ${Math.round(dose * 3)} г воды.` },
@@ -27,7 +31,7 @@ const brews: Brew[] = [
     ],
   },
   {
-    kind: 'press', name: 'Френч-пресс', grind: 'Крупный', temperature: 95, ratio: 15,
+    kind: 'press', name: 'Френч-пресс', grind: 'Крупный', temperature: 95, ratio: 15, most: 500,
     tip: 'Прогрейте колбу и засыпьте кофе. Поршень оставьте в верхнем положении до конца заваривания.',
     steps: (water) => [
       { at: 0, text: `Залейте ${water} г воды, мягко перемешайте и накройте крышкой.` },
@@ -36,8 +40,8 @@ const brews: Brew[] = [
     ],
   },
   {
-    kind: 'cup', name: 'В чашке', grind: 'Средний', temperature: 93, ratio: 17,
-    tip: 'Возьмите чашку с запасом объёма, насыпьте молотый кофе и поставьте на весы. Обнулите их перед стартом.',
+    kind: 'cup', name: 'В чашке', grind: 'Средний', temperature: 93, ratio: 17, most: 300,
+    tip: 'Насыпьте молотый кофе в стакан и поставьте на весы. Обнулите их перед стартом.',
     steps: (water) => [
       { at: 0, text: `Залейте кофе круговым движением. Остановитесь на ${water} г воды.` },
       { at: 240, text: 'Размешайте корочку ложкой. Снимите пенку и дайте гуще осесть.' },
@@ -58,9 +62,49 @@ interface Clock { base: number; since: number | null; speed: number }
 const read = (c: Clock) => (c.base + (c.since === null ? 0 : Math.max(0, Date.now() - c.since) * c.speed)) / 1000;
 const IDLE: Clock = { base: 0, since: null, speed: 1 };
 
+/** Что стоит в кадре: марка, модель, цена и магазин. Зерно — то, что выбрано на глобусе. */
+function GearList({ method, choice: { origin, lot }, onBeans }: { method: Brew; choice: Choice; onBeans: () => void }) {
+  return (
+    <section className="gear" aria-labelledby="gear-title">
+      <header>
+        <h2 id="gear-title">Что в кадре</h2>
+        <p>Настоящие вещи для способа «{method.name}». Их можно купить в Казахстане.</p>
+      </header>
+      <ul>
+        <li className="gear-beans">
+          <img src="/coffee/gear/beans.webp" alt="" width={640} height={640} loading="lazy" />
+          <div>
+            <p className="gear-role">Зерно</p>
+            <button type="button" onClick={onBeans}>Другое зерно</button>
+            <h3>{lot.name}</h3>
+            <p>{origin.name}: {lot.notes.join(', ')}.</p>
+            <p className="gear-price">{lot.price}</p>
+            <a href={lot.url} target="_blank" rel="noreferrer">{SHOPS[lot.shop].name}<span className="sr-only">: {lot.name}, откроется в новой вкладке</span></a>
+          </div>
+        </li>
+        {GEAR[method.kind].map((item) => (
+          <li key={item.id}>
+            <img src={`/coffee/gear/${item.id}.webp`} alt="" width={640} height={640} loading="lazy" />
+            <div>
+              <p className="gear-role">{item.role}</p>
+              <h3>{item.brand} {item.model}</h3>
+              <p>{item.why}</p>
+              <p className="gear-price">{item.price}</p>
+              <a href={item.url} target="_blank" rel="noreferrer">{item.shop}<span className="sr-only">: {item.brand} {item.model}, откроется в новой вкладке</span></a>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="gear-note">Цены сверены {GEAR_CHECKED}, в магазине могут измениться. Сцена и картинки: мои 3D-модели по реальным вещам. Текстуры: Poly Haven, CC0.</p>
+    </section>
+  );
+}
+
 export default function Coffee() {
   const [method, setMethod] = useState(brews[0]!);
-  const [water, setWater] = useState(250);
+  const [choice, setChoice] = useState<Choice>({ origin: ORIGINS[0]!, lot: ORIGINS[0]!.lots[0]! });
+  const [wanted, setWater] = useState(250);
+  const water = Math.min(wanted, method.most);
   const [clock, setClock] = useState<Clock>(IDLE);
   const [, tick] = useState(0);
   const recipe = useRef<HTMLHeadingElement>(null);
@@ -83,6 +127,7 @@ export default function Coffee() {
 
   const start = (speed: number) => setClock({ base: 0, since: Date.now(), speed });
   const back = () => backOr({ view: 'landing' });
+  const toGlobe = () => document.getElementById('origins-title')?.closest('section')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const toRecipe = () => {
     recipe.current?.focus({ preventScroll: true });
     recipe.current?.closest('section')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -104,7 +149,7 @@ export default function Coffee() {
 
   return (
     <main className="coffee">
-      <OriginsMap onBack={back} onBrew={toRecipe} />
+      <OriginsMap choice={choice} onChoice={setChoice} onBack={back} onBrew={toRecipe} />
       <section className="brew" aria-label="Рецепт заваривания">
         <header className="brew-head">
           <h2 ref={recipe} tabIndex={-1}>Кофе дома</h2>
@@ -131,7 +176,7 @@ export default function Coffee() {
             ))}
           </ol>
           <label className="brew-water">Вода <strong>{water} мл</strong>
-            <input type="range" min={150} max={500} step={25} value={water} aria-label="Вода в миллилитрах" onChange={e => setWater(e.currentTarget.valueAsNumber)} style={{ '--fill': `${((water - 150) / 350) * 100}%` } as React.CSSProperties} />
+            <input type="range" min={150} max={method.most} step={25} value={water} aria-label="Вода в миллилитрах" onChange={e => setWater(e.currentTarget.valueAsNumber)} style={{ '--fill': `${((water - 150) / (method.most - 150)) * 100}%` } as React.CSSProperties} />
           </label>
           <dl>
             <div><dt>Кофе</dt><dd>{dose.toLocaleString('ru-RU')} г</dd></div>
@@ -141,6 +186,7 @@ export default function Coffee() {
           <p>{method.tip}</p>
         </div>
       </section>
+      <GearList method={method} choice={choice} onBeans={toGlobe} />
     </main>
   );
 }

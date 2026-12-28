@@ -48,11 +48,54 @@ test.describe('Кофе дома: сцена заваривания', () => {
     noErrors(errors);
   });
 
+  test('что в кадре: у каждой вещи есть марка, цена и ссылка на магазин', async ({ page, errors }) => {
+    await page.goto('/?lite#coffee');
+    const gear = page.getByRole('region', { name: 'Что в кадре' });
+    for (const [method, names] of [
+      ['Воронка', ['Hario V60 VDR-02-T', 'Hario V60 Buono, 1 л', 'Timemore Black Mirror Basic 2']],
+      ['Френч-пресс', ['Rondell RDS-1296, 600 мл']],
+      ['В чашке', ['BAHE Двойные стенки, 350 мл, 2 шт.']],
+    ] as const) {
+      await page.getByRole('button', { name: method, exact: true }).click();
+      for (const name of names) await expect(gear.getByRole('heading', { name })).toBeVisible();
+      const cards = gear.getByRole('listitem');
+      for (let i = 0; i < (await cards.count()); i++) {
+        const card = cards.nth(i);
+        await card.scrollIntoViewIfNeeded();
+        await expect(card.locator('.gear-price')).toHaveText(/\d.*₸/);
+        expect(await card.getByRole('link').getAttribute('href')).toMatch(/^https:\/\/(kaspi\.kz\/shop\/p|serikovcoffee\.kz|almaty\.coffee)\//);
+        await expect.poll(() => card.locator('img').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+      }
+    }
+    noErrors(errors);
+  });
+
+  test('зерно в карточке то же, что выбрано на глобусе', async ({ page, errors }) => {
+    await page.goto('/?lite#coffee');
+    const bean = page.locator('.gear-beans h3');
+    const before = await bean.innerText();
+    await page.getByRole('group', { name: 'Страны' }).getByRole('button').nth(2).click();
+    await expect(bean).not.toHaveText(before);
+    noErrors(errors);
+  });
+
+  test('в стакан 350 мл нельзя налить больше 300 мл', async ({ page }) => {
+    await page.goto('/?lite#coffee');
+    const water = page.getByLabel('Вода в миллилитрах');
+    await water.fill('500');
+    await page.getByRole('button', { name: 'В чашке', exact: true }).click();
+    await expect(water).toHaveValue('300');
+    await page.getByRole('button', { name: 'Воронка', exact: true }).click();
+    await expect(water).toHaveValue('500');
+  });
+
   test('reduced motion: сцена стоит, пока таймер не идёт', async ({ page, errors }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?lite#coffee');
     const canvas = page.getByTestId('brew-scene');
     await canvas.scrollIntoViewIfNeeded();
+    // пока кадры догружаются, картинка уточняется
+    await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500);
     const first = await canvas.evaluate(frame);
     await page.waitForTimeout(800);

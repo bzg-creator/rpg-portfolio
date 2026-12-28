@@ -56,6 +56,7 @@ export function BrewCanvas(props: Props) {
       size.disconnect();
       seen.disconnect();
       reduced.removeEventListener('change', refresh);
+      s.dispose();
     };
   }, []);
 
