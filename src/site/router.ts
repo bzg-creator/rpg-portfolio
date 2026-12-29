@@ -6,28 +6,27 @@ import { useCallback, useEffect, useState } from 'react';
  *   #/play             деревня (игра)
  *   #/case/<id>        лендинг + открытый кейс
  *   #/play/case/<id>   игра + открытый кейс
- *   #/game/<id>        лендинг + мини-игра, #/play/game/<id> то же в деревне; id «all» — список игр
+ *   #coffee            кофейня, #coffee/<страна> поездка на плантацию
  */
 export interface Route {
   view: 'landing' | 'play' | 'coffee';
   caseId?: string;
-  gameId?: string;
+  /** Страна, куда поехали с кофейного глобуса. */
+  placeId?: string;
 }
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'coffee') return { view: 'coffee' };
+  if (parts[0] === 'coffee') return parts[1] ? { view: 'coffee', placeId: decodeURIComponent(parts[1]) } : { view: 'coffee' };
   const view: Route['view'] = parts[0] === 'play' ? 'play' : 'landing';
   const rest = view === 'play' ? parts.slice(1) : parts;
   if (rest[0] === 'case' && rest[1]) return { view, caseId: decodeURIComponent(rest[1]) };
-  if (rest[0] === 'game') return { view, gameId: rest[1] ? decodeURIComponent(rest[1]) : 'all' };
   return { view };
 }
 
 export function hashFor(r: Route): string {
-  if (r.view === 'coffee') return '#coffee';
+  if (r.view === 'coffee') return r.placeId ? `#coffee/${encodeURIComponent(r.placeId)}` : '#coffee';
   const base = r.view === 'play' ? '#/play' : '#/';
-  if (r.gameId) return `${r.view === 'play' ? '#/play' : '#'}/game/${encodeURIComponent(r.gameId)}`;
   if (!r.caseId) return base;
   return `${r.view === 'play' ? '#/play' : '#'}/case/${encodeURIComponent(r.caseId)}`;
 }

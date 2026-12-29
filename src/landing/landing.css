@@ -898,17 +898,6 @@ html.is-playing body {
 .village__title a::after { content: ''; position: absolute; inset: 0; }
 .village__list [data-active] a { color: var(--l-lamp); }
 
-.section--games { background: #1a1613; }
-.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(20px, 2.4vw, 36px); margin: 0; padding: 0; list-style: none; }
-.site .games a, .games button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
-.games img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; transition: filter 200ms ease; }
-.games h3 { margin: 18px 0 6px; font-family: var(--l-display); font-size: clamp(1.4rem, 1.9vw, 1.8rem); font-weight: 500; line-height: 1.2; }
-.games p { margin: 0; max-width: 42ch; color: #ddd3c8; text-wrap: pretty; }
-.games a:hover h3, .games button:hover h3 { color: var(--l-lamp); }
-.games a:hover img, .games button:hover img { filter: brightness(1.12); }
-@media (max-width: 960px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; } }
-@media (max-width: 560px) { .games { grid-template-columns: 1fr; } }
-
 .coffee-project {
   position: relative;
   overflow: hidden;

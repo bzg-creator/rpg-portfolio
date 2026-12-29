@@ -25,7 +25,7 @@ export const SCHEMES: SchemeDef[] = [
     ],
     edges: [['url', 'react'], ['react', 'desk'], ['react', 'data'], ['react', 'bus'], ['bus', 'game']],
     steps: [
-      { text: 'Адрес решает, что открыть: стол, деревню, проект или игру.', path: ['url', 'react'] },
+      { text: 'Адрес решает, что открыть: стол, деревню, проект или кофейню.', path: ['url', 'react'] },
       { text: 'Стол рисует three.js. На слабом устройстве вместо сцены стоят снимки.', path: ['react', 'desk'] },
       { text: 'Банкир в деревне и страница проектов читают один файл с текстами.', path: ['react', 'data'] },
       { text: 'React и Phaser не знают друг о друге. Нажатия и открытие окон идут через шину.', path: ['react', 'bus', 'game'] },

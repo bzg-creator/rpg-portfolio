@@ -33,7 +33,9 @@
 .origins__stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #15100d 3%, rgba(21, 16, 13, 0.72) 15%, rgba(21, 16, 13, 0) 34%); }
 .origins__labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .origins__labels span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 5px; font-size: 13px; line-height: 20px; font-weight: 550; white-space: nowrap; color: #fff3dc; background: rgba(21, 14, 9, 0.66); will-change: transform; }
-.origins__labels .is-on { color: #2a1608; background: var(--l-lamp); }
+.origins__labels .is-on { color: #2a1608; background: var(--l-lamp); pointer-events: auto; cursor: pointer; }
+.origins > :not(.origins__stage) { transition: opacity 0.35s var(--l-ease-out); }
+.is-diving > :not(.origins__stage), .is-diving .origins__labels { opacity: 0; }
 
 .origins__list { grid-column: 1; grid-row: 3; align-self: end; justify-self: start; position: relative; z-index: 2; display: grid; margin: 24px 0; }
 .origins__list button { min-height: 34px; padding: 0 12px 0 14px; color: var(--l-muted); border-left: 2px solid rgba(251, 242, 228, 0.14); transition: color 0.15s, border-color 0.15s; }
@@ -67,6 +69,9 @@
 .lot__shop small { display: block; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
 .origins a.lot__buy { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 22px; background: var(--cherry); color: #fff6e6; font-weight: 600; text-decoration: none; transition: background-color 0.15s; }
 .origins a.lot__buy:hover { background: #8b2d1a; }
+.origins button.lot__visit { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; width: 100%; margin-top: 12px; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff3dc; font-weight: 600; transition: background-color 0.15s; }
+.origins button.lot__visit:hover { background: #4a3020; }
+.lot__visit span { font-size: 13px; font-weight: 400; color: #d8c4a4; }
 .origins button.lot__brew { min-height: 36px; font-size: 14px; color: var(--cherry); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .lot :focus-visible { outline-color: var(--cherry); }
 .origins__credit { grid-column: 1 / -1; grid-row: 4; position: relative; z-index: 2; margin: 0; font-size: 12px; color: #9d9187; pointer-events: none; }

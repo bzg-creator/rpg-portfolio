@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { OriginsMap, type Choice } from '../coffee/OriginsMap';
 import { ORIGINS, SHOPS } from '../coffee/origins';
 import { GEAR, GEAR_CHECKED } from '../coffee/gear';
 import { BrewCanvas } from '../coffee/BrewCanvas';
 import type { BrewKind } from '../coffee/brewScene';
-import { backOr } from './router';
+import { backOr, navigate, parseHash, useRoute } from './router';
 import './coffee.css';
+
+const Visit = lazy(() => import('../coffee/Visit'));
 
 interface Brew {
   kind: BrewKind;
@@ -102,7 +104,12 @@ function GearList({ method, choice: { origin, lot }, onBeans }: { method: Brew; 
 
 export default function Coffee() {
   const [method, setMethod] = useState(brews[0]!);
-  const [choice, setChoice] = useState<Choice>({ origin: ORIGINS[0]!, lot: ORIGINS[0]!.lots[0]! });
+  const { placeId } = useRoute();
+  const visited = ORIGINS.find((o) => o.id === placeId);
+  const [choice, setChoice] = useState<Choice>(() => {
+    const origin = visited ?? ORIGINS[0]!;
+    return { origin, lot: origin.lots[0]! };
+  });
   const [wanted, setWater] = useState(250);
   const water = Math.min(wanted, method.most);
   const [clock, setClock] = useState<Clock>(IDLE);
@@ -132,9 +139,21 @@ export default function Coffee() {
     recipe.current?.focus({ preventScroll: true });
     recipe.current?.closest('section')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
+  // поездка по прямой ссылке или кнопкой «Вперёд»: глобус показывает ту же страну
+  useEffect(() => {
+    if (visited) setChoice((c) => (c.origin === visited ? c : { origin: visited, lot: visited.lots[0]! }));
+  }, [visited]);
+  /** Собрали на чашку: закрываем поездку и ведём к рецепту. */
+  const brewAfter = useRef(false);
+  useEffect(() => {
+    if (visited || !brewAfter.current) return;
+    brewAfter.current = false;
+    toRecipe();
+  }, [visited]);
+  const leave = () => backOr({ view: 'coffee' });
   useEffect(() => {
     function onEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') back();
+      if (event.key === 'Escape' && !parseHash(location.hash).placeId) back();
     }
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
@@ -149,7 +168,12 @@ export default function Coffee() {
 
   return (
     <main className="coffee">
-      <OriginsMap choice={choice} onChoice={setChoice} onBack={back} onBrew={toRecipe} />
+      <OriginsMap choice={choice} onChoice={setChoice} onBack={back} onBrew={toRecipe} visiting={!!visited} onVisit={() => navigate({ view: 'coffee', placeId: choice.origin.id })} />
+      {visited && (
+        <Suspense fallback={null}>
+          <Visit key={visited.id} origin={visited} onClose={leave} onBrew={() => { brewAfter.current = true; leave(); }} />
+        </Suspense>
+      )}
       <section className="brew" aria-label="Рецепт заваривания">
         <header className="brew-head">
           <h2 ref={recipe} tabIndex={-1}>Кофе дома</h2>

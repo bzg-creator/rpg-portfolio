@@ -3,13 +3,13 @@
 - Рабочая папка проекта — `My_road`. Все правки и артефакты проекта храни внутри неё.
 - Портфолио — пиксельная RPG с видом сверху. Посетитель исследует деревню, заходит в здания, чтобы посмотреть проекты, и может пройти тренировочный бой на арене.
 - React и TypeScript отвечают за интерфейс и карточки проектов. Phaser отвечает за игровой мир, движение, переходы и бой.
-- В игре есть площадь, банк с карточкой финтех-проекта, шахматный клуб с тренером (карточка «Шахматный тренер»), тренировочная арена со слизнем, библиотека с мини-играми, фермер с курами и общий цикл дня и ночи.
+- В игре есть площадь, банк с карточкой финтех-проекта, шахматный клуб с тренером (карточка «Шахматный тренер»), тренировочная арена со слизнем, закрытая библиотека и общий цикл дня и ночи.
 - Перед работой прочитай `PROGRESS.md`. Обновляй его по мере завершения задач.
 
 ## Запуск
 
 - `npm install`, затем `npm run dev` → http://localhost:5180 (порт строгий). Сборка: `npm run build`, просмотр сборки: `npm run preview` → http://localhost:4173.
-- Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Быстрый прогон на видеокарте: переменная `E2E_GPU=1` (без неё SwiftShader). Тесты игр и схем: `e2e/games.spec.ts`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL).
+- Проверки: `npm run typecheck`, `npm run build`, `npm run test:e2e`. Быстрый прогон на видеокарте: переменная `E2E_GPU=1` (без неё SwiftShader). Тесты схем: `e2e/schemes.spec.ts`, поездки на плантацию: `e2e/visit.spec.ts`. Тесты лендинга отдельно: `npx playwright test e2e/landing.spec.ts e2e/landing-lite.spec.ts e2e/landing-nogl.spec.ts` (около 10 мин, 3D там на программном WebGL).
 - Деплой: `npm run deploy` (`scripts/deploy.mjs`): сборка здесь, проверка ссылок, отправка готовой `dist` на Vercel через Build Output API (`--prebuilt`). Из GitHub Vercel не собирает (`vercel.json`: `git.deploymentEnabled: false`), потому что ассетов StarterVillage в публичном репозитории нет. Адрес сайта: https://bekzhan-portfolio.vercel.app (проект Vercel `my-road`). Первый раз: `npx vercel login`, `npx vercel link`. Адрес тренера (Render, https://chess-trainer-1rns.onrender.com) лежит в `.env.production`.
 - `vite.config.ts` ищет зависимости только от `index.html` (`optimizeDeps.entries`): HTML-файлы в `work/` не трогают сборку.
 
@@ -30,7 +30,8 @@
 - Шрифты: заголовки — Playfair Display (`@fontsource-variable/playfair-display`, OFL, латиница и кириллица), текст и кнопки — Inter, игровые таблички — Press Start 2P. Coves не подключён (сайт автора закрыт CAPTCHA, лицензию не проверить).
 
 - Окна со снегом и Астаной — `src/landing/nightWindow.ts` (фото Астаны `public/landing/astana-night.jpg`, CC BY-SA 4.0, автор указан в подвале; снег и иней в шейдере). После любой правки сцены пересними облегчённый режим: `node scripts/capture-previews.mjs --desk-only`.
-- Мини-игры: `src/games/` (правила в `logic.ts`, список и рекорды в `games.ts`, окно `GameDialog.tsx`). Маршруты `#/game/<id>` и `#/play/game/<id>`. В деревне их открывают триггеры `{ type: 'game' }` в `maps.ts`, куры живут в `VillageScene.ts`. После изменения вида игр: `node scripts/capture-games.mjs`.
+- Мини-игр на сайте нет: владелец попросил убрать их и больше не добавлять (2026-12-29). Деревня, арена и урок шахмат остаются.
+- Поездка с кофейного глобуса: `#coffee/<страна>`, окно `src/coffee/Visit.tsx`. «Осмотреться» показывает Google Street View в iframe без ключа (`places.ts`: точки смотрели вручную, после замены проверь глазами; подпись Google не закрывай), «Собрать кофе» открывает 3D-плантацию (`FarmWalk.tsx`, `farmScene.ts`, `farmPlants.ts`, картинки `public/coffee/walk/`, Poly Haven CC0). Вход: кнопка «Побывать там», подпись выбранной страны или второе нажатие на неё. Без WebGL остаётся только панорама.
 - Схемы проектов: данные `src/schemes/data.ts`, отрисовка `Scheme.tsx`. Пиши в них только подтверждённые факты.
 - На столе есть кружка: «Открыть кофейню» ведёт на `#coffee` (`src/site/Coffee.tsx`): глобус и карточки зёрен из `src/coffee/` (`origins.ts` — лоты, цены и дата сверки `CHECKED`, обновляй их вместе по страницам магазинов; `Globe.ts` — three.js; `photos.ts` — авторы фото), ниже рецепты с завариванием из отрендеренных кадров (`brewScene.ts` накладывает серии `public/coffee/brew/` по времени рецепта; `BrewCanvas.tsx`; тест `e2e/brew.spec.ts`). Кадры не правь вручную: модели и свет в `scripts/brew3d/`, пересъёмка `bash scripts/brew3d/render.sh [группа…]` (Blender в `work/blender`, готовые кадры в `work/brew3d/out/` пропускаются, для пересъёмки удали их). «Что в кадре»: `src/coffee/gear.ts`, цены и `GEAR_CHECKED` обновляй вместе по страницам магазинов, фото магазинов не копируй. Времена налива в `pours()` держи в согласии с шагами рецептов в `Coffee.tsx`. Кадр глобуса для главной: `node scripts/capture-globe.mjs`. Тест: `e2e/globe.spec.ts`. Кнопки шахмат и кофе расставляет `DeskLinks.tsx`.
 - Разделы лендинга: урок (`src/chess/`), карта деревни (`VillageMap.tsx`), результаты работы (`WorkResults.tsx`, цифры в `RESULTS` из `profile.ts`).

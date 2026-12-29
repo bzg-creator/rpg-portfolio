@@ -9,7 +9,6 @@ import { Portal } from './site/Portal';
 import { preloadGameImages } from './site/preload';
 import { backOr, navigate, useRoute } from './site/router';
 
-const GameDialog = lazy(() => import('./games/GameDialog').then((m) => ({ default: m.GameDialog })));
 const Coffee = lazy(() => import('./site/Coffee'));
 
 /**
@@ -20,10 +19,6 @@ export function App() {
   const route = useRoute();
   const playing = route.view === 'play';
   const coffee = route.view === 'coffee';
-  /** Окно игр грузится при первом открытии и дальше остаётся: закрывается само, без размонтирования. */
-  const gameSeenRef = useRef(false);
-  if (route.gameId) gameSeenRef.current = true;
-  const gameSeen = gameSeenRef.current;
   // игру монтируем один раз — при первом входе или заранее, пока посетитель у экрана
   const [gameMountedState, setGameMounted] = useState(playing);
   const gameMounted = gameMountedState || playing;
@@ -60,15 +55,16 @@ export function App() {
   // на лендинге страница прокручивается, в игре — нет; заголовок вкладки — по экрану
   useEffect(() => {
     document.documentElement.classList.toggle('is-playing', playing);
-    document.title = coffee ? 'Откуда кофе и как его сварить' : route.gameId
-      ? 'Мой путь. Игры'
-      : route.caseId
+    document.title = coffee ? 'Откуда кофе и как его сварить' : route.caseId
       ? 'Мой путь. Кейс'
       : playing
         ? 'Мой путь. Деревня'
         : 'Мой путь. Портфолио разработчика';
+  }, [playing, coffee, route.caseId]);
+
+  useEffect(() => {
     if (coffee) window.scrollTo(0, 0);
-  }, [playing, coffee, route.caseId, route.gameId]);
+  }, [coffee]);
 
   // ушли из деревни, пока слой ещё раскрывался или ждал игру, — снимаем его
   useEffect(() => {
@@ -119,17 +115,15 @@ export function App() {
         visible={!playing}
         onEnter={enterGame}
         onOpenCase={(id) => navigate({ view: 'landing', caseId: id })}
-        onOpenGame={(id) => navigate({ view: 'landing', gameId: id })}
         onPrewarm={() => setGameMounted(true)}
         onPreload={preloadGameImages}
       />}
       {gameMounted && (
         <GameApp
           active={playing}
-          caseOpen={playing && (route.caseId !== undefined || route.gameId !== undefined)}
+          caseOpen={playing && route.caseId !== undefined}
           onExit={() => backOr({ view: 'landing' })}
           onOpenCase={(id) => navigate({ view: 'play', caseId: id })}
-          onOpenGame={(id) => navigate({ view: 'play', gameId: id })}
         />
       )}
       {portal && (
@@ -142,15 +136,6 @@ export function App() {
         />
       )}
       <CaseDialog projectId={route.caseId} onClose={() => backOr({ view: route.view })} />
-      {gameSeen && (
-        <Suspense fallback={null}>
-          <GameDialog
-            gameId={route.gameId}
-            onClose={() => backOr({ view: route.view })}
-            onPick={(id) => navigate({ view: route.view, gameId: id }, { replace: true })}
-          />
-        </Suspense>
-      )}
     </>
   );
 }

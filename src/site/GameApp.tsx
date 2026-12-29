@@ -29,14 +29,13 @@ interface Props {
   caseOpen: boolean;
   onExit: () => void;
   onOpenCase: (projectId: string) => void;
-  onOpenGame: (gameId: string) => void;
 }
 
 /**
  * Один экземпляр Phaser на всё время жизни страницы: лендинг лишь прячет его,
  * усыпляет игровой цикл и снимает ввод, а при возвращении будит.
  */
-export function GameApp({ active, caseOpen, onExit, onOpenCase, onOpenGame }: Props) {
+export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
   const [scene, setScene] = useState<{ key: SceneKey; title: string } | null>(null);
   const [prompt, setPrompt] = useState<EventsMap['game:prompt']>(null);
   const [dialog, setDialog] = useState<{ open: boolean; buildingId?: string }>({ open: false });
@@ -55,15 +54,6 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase, onOpenGame }: Pr
   const bootedRef = useRef(false);
   const onOpenCaseRef = useRef(onOpenCase);
   onOpenCaseRef.current = onOpenCase;
-  const onOpenGameRef = useRef(onOpenGame);
-  onOpenGameRef.current = onOpenGame;
-  const [say, setSay] = useState<{ text: string; n: number } | null>(null);
-  useEffect(() => {
-    if (!say) return;
-    const id = window.setTimeout(() => setSay(null), 5000);
-    return () => window.clearTimeout(id);
-  }, [say]);
-  const [hens, setHens] = useState<EventsMap['hens:hud']>(null);
 
   useEffect(() => {
     const mq = window.matchMedia(TOUCH_QUERY);
@@ -85,9 +75,6 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase, onOpenGame }: Pr
       EventBus.on('game:time', setTime),
       EventBus.on('arena:hud', setHud),
       EventBus.on('arena:result', setResult),
-      EventBus.on('hens:hud', setHens),
-      EventBus.on('hens:say', ({ text }) => setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))),
-      EventBus.on('ui:open-game', ({ id }) => onOpenGameRef.current(id)),
       EventBus.on('ui:open-projects', ({ buildingId }) => {
         returnFocus.current = null; // открыто из игры — фокус вернётся в игру
         // здание с одним проектом открывает тот же кейс, что и карточка на лендинге
@@ -182,11 +169,6 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase, onOpenGame }: Pr
             <p className="brand__place">{scene?.title ?? 'Загрузка деревни…'}</p>
           </div>
           {inArena && hud && <ArenaHud {...hud} />}
-          {hens && (
-            <p className="arena-hud hens-hud" data-testid="hens-hud">
-              Куры: {hens.caught} из {hens.total}. Осталось {hens.left} с
-            </p>
-          )}
         </div>
         <div className="hud-right">
           <button type="button" className="desk-btn exit-btn" onClick={onExit}>
@@ -218,8 +200,6 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase, onOpenGame }: Pr
           </button>
         </div>
       </header>
-
-      {say && active && !modalOpen && <p className="toast" role="status">{say.text}</p>}
 
       {banner && active && (
         <div key={banner.n} className="location-banner" aria-hidden="true">

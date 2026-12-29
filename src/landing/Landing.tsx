@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 're
 import { PROJECTS } from '../data/projects';
 import { displayName, displayRole, FALLBACK, PROFILE } from '../data/profile';
 import { hashFor, navigate } from '../site/router';
-import { GamesSection } from '../games/GamesSection';
 import { Schemes } from '../schemes/SchemesSection';
 import { VillageMap } from './VillageMap';
 import { WorkResults } from './WorkResults';
@@ -21,7 +20,6 @@ interface Props {
   visible: boolean;
   onEnter: (req: EnterRequest) => void;
   onOpenCase: (projectId: string) => void;
-  onOpenGame: (gameId: string) => void;
   /** Наведение на «Войти в деревню» — игру можно запускать заранее. */
   onPrewarm: () => void;
   /** Посетитель сел перед экраном — заранее скачиваем картинки игры, не запуская её. */
@@ -36,7 +34,7 @@ function scrollToId(e: MouseEvent, id: string): void {
   el.focus({ preventScroll: true });
 }
 
-export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, onPreload }: Props) {
+export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: Props) {
   const [copyStatus, setCopyStatus] = useState('');
   const email = PROFILE.contacts.find(c => c.href.startsWith('mailto:'))?.href.slice(7);
   async function copyAddress() {
@@ -158,7 +156,6 @@ export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, o
         <nav aria-label="Разделы">
           <ul className="site-nav__links">
             <li><a href="#projects" onClick={(e) => scrollToId(e, 'projects')}>Проекты</a></li>
-            <li className="site-nav__experience"><a href="#games" onClick={(e) => scrollToId(e, 'games')}>Игры</a></li>
             {PROFILE.experience.length > 0 && <li className="site-nav__experience"><a href="#experience" onClick={(e) => scrollToId(e, 'experience')}>Опыт</a></li>}
             <li><a href="#about" onClick={(e) => scrollToId(e, 'about')}>Обо мне</a></li>
             <li><a className="site-nav__contact" href="#contacts" onClick={(e) => scrollToId(e, 'contacts')}>Контакты <span aria-hidden="true">↗</span></a></li>
@@ -274,11 +271,6 @@ export function Landing({ visible, onEnter, onOpenCase, onOpenGame, onPrewarm, o
               </a>
             </div>
           </article>
-        </section>
-
-        <section id="games" className="section section--games" tabIndex={-1} aria-labelledby="games-title">
-          <h2 id="games-title" className="section__title">Игры</h2>
-          <GamesSection onOpenGame={onOpenGame} onEnter={() => onEnter({ kind: 'quick' })} />
         </section>
 
         <section id="schemes" className="section" tabIndex={-1} aria-labelledby="schemes-title">

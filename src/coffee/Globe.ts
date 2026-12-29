@@ -56,7 +56,7 @@ export class Globe {
   private hovered: string | null = null;
   private spot = { lat: 6, lon: 20 };
   private zoom = 1;
-  private fly: { t: number; from: { lat: number; lon: number; zoom: number }; to: { lat: number; lon: number; zoom: number } } | null = null;
+  private fly: { t: number; ms: number; from: { lat: number; lon: number; zoom: number }; to: { lat: number; lon: number; zoom: number } } | null = null;
   private drag: { x: number; y: number; moved: number; id: number } | null = null;
   private spin = { lat: 0, lon: 0 };
   private touched = false;
@@ -292,7 +292,14 @@ export class Globe {
       this.spot = { lat: to.lat, lon: to.lon };
       this.zoom = to.zoom;
       this.uniforms.mark.value = 1;
-    } else this.fly = { t: 0, from: { ...this.spot, zoom: this.zoom }, to };
+    } else this.fly = { t: 0, ms: FLY_MS, from: { ...this.spot, zoom: this.zoom }, to };
+  }
+
+  /** Нырнуть к ферме: шар быстро растёт, поверх открывается сама поездка. */
+  dive(lot: Lot, ms: number): void {
+    const lon = lot.lon + Math.round((this.spot.lon - lot.lon) / 360) * 360;
+    this.spin = { lat: 0, lon: 0 };
+    this.fly = { t: 0, ms, from: { ...this.spot, zoom: this.zoom }, to: { lat: lot.lat, lon, zoom: 7 } };
   }
 
   /** Куда поставить центр шара: доли размера холста, и доля меньшей стороны на диаметр. */
@@ -325,7 +332,7 @@ export class Globe {
     const dt = Math.min(50, now - this.last);
     this.last = now;
     if (this.fly) {
-      this.fly.t = Math.min(1, this.fly.t + dt / FLY_MS);
+      this.fly.t = Math.min(1, this.fly.t + dt / this.fly.ms);
       const k = ease(this.fly.t);
       const { from, to } = this.fly;
       this.spot = { lat: from.lat + (to.lat - from.lat) * k, lon: from.lon + (to.lon - from.lon) * k };

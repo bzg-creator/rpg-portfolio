@@ -31,14 +31,14 @@ function FlatMap({ selected, onPick }: { selected: string; onPick: (id: string) 
           style={{ left: `${((o.lots[0]!.lon - FLAT.west) / w) * 100}%`, top: `${((FLAT.north - o.lots[0]!.lat) / h) * 100}%` }}
           onClick={() => onPick(o.id)}
         >
-          <span>{o.name}</span>
+          <span>{o.name}{o.id === selected && ': побывать там'}</span>
         </button>
       ))}
     </div>
   );
 }
 
-function LotCard({ origin, lot, onLot, onBrew }: { origin: Origin; lot: Lot; onLot: (lot: Lot) => void; onBrew: () => void }) {
+function LotCard({ origin, lot, onLot, onBrew, onVisit }: { origin: Origin; lot: Lot; onLot: (lot: Lot) => void; onBrew: () => void; onVisit: () => void }) {
   const shop = SHOPS[lot.shop];
   const photo = FARM_PHOTOS[origin.id];
   return (
@@ -58,6 +58,7 @@ function LotCard({ origin, lot, onLot, onBrew }: { origin: Origin; lot: Lot; onL
             ))}
           </div>
         )}
+        <button type="button" className="lot__visit" onClick={onVisit}>Побывать там<span>Панорама Google и сбор кофе</span></button>
         <div className="bouquet">
           <div className="bouquet__colors" aria-hidden="true">
             {lot.notes.map((n) => <i key={n} style={{ background: noteColor(n) }} />)}
@@ -88,7 +89,10 @@ function LotCard({ origin, lot, onLot, onBrew }: { origin: Origin; lot: Lot; onL
 
 export interface Choice { origin: Origin; lot: Lot }
 
-export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }: { choice: Choice; onChoice: (next: Choice) => void; onBack: () => void; onBrew: () => void }) {
+/** Нырок глобуса к ферме перед поездкой. */
+const DIVE_MS = 900;
+
+export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, visiting, onVisit }: { choice: Choice; onChoice: (next: Choice) => void; onBack: () => void; onBrew: () => void; visiting: boolean; onVisit: () => void }) {
   const [flat, setFlat] = useState(() => liteDefault().lite);
   const [ready, setReady] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -99,11 +103,32 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }
   const hovered = useRef<string | null>(null);
   current.current = { origin, lot };
 
+  const [diving, setDiving] = useState(false);
+  const visitRef = useRef(onVisit);
+  visitRef.current = onVisit;
+
+  const visit = useCallback(() => {
+    const g = globe.current;
+    if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches) return visitRef.current();
+    setDiving(true);
+    g.dive(current.current.lot, DIVE_MS);
+  }, []);
+  useEffect(() => {
+    if (!diving) return;
+    const t = window.setTimeout(() => {
+      setDiving(false);
+      visitRef.current();
+    }, DIVE_MS - 120);
+    return () => window.clearTimeout(t);
+  }, [diving]);
+
   const pick = useCallback((id: string) => {
+    // второе нажатие на ту же страну: едем туда
+    if (id === current.current.origin.id) return visit();
     const next = ORIGINS.find((o) => o.id === id);
     if (!next) return;
     onChoice({ origin: next, lot: next.lots[0]! });
-  }, [onChoice]);
+  }, [onChoice, visit]);
 
   /** Подписи поверх шара: выбранная и под курсором важнее, пересекающиеся скрываем. */
   const place = useCallback((points: GlobeLabel[]) => {
@@ -174,19 +199,23 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }
   }, [flat, pick, place]);
 
   useEffect(() => {
-    if (ready) globe.current?.select(origin.id, lot);
-  }, [origin, lot, ready]);
+    if (ready && !visiting) globe.current?.select(origin.id, lot);
+  }, [origin, lot, ready, visiting]);
+  // под окном поездки глобус не рисуем
+  useEffect(() => {
+    if (ready) globe.current?.setVisible(!visiting);
+  }, [ready, visiting]);
 
   const photo = FARM_PHOTOS[origin.id];
   return (
-    <section className={`origins${flat ? ' origins--flat' : ''}`} aria-labelledby="origins-title">
+    <section className={`origins${flat ? ' origins--flat' : ''}${diving ? ' is-diving' : ''}`} aria-labelledby="origins-title">
       <header>
         <button type="button" onClick={onBack}>← К рабочему столу</button>
         <button type="button" onClick={onBrew}>Рецепты</button>
       </header>
       <div className="origins__intro">
         <h1 id="origins-title">Откуда кофе</h1>
-        <p>Выберите страну. Покажу зерно, ферму и где его купить в Казахстане.</p>
+        <p>Выберите страну. Покажу зерно, где его купить, и отвезу туда, где оно растёт.</p>
       </div>
       <div className={`origins__stage${ready ? ' is-ready' : ''}`} ref={stage} data-testid="coffee-globe">
         {flat ? (
@@ -196,7 +225,7 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }
             <canvas ref={canvas} aria-hidden="true" />
             <div className="origins__labels" aria-hidden="true">
               {ORIGINS.map((o) => (
-                <span key={o.id} className={o === origin ? 'is-on' : undefined} ref={(el) => { if (el) labels.current.set(o.id, el); }}>{o.name}</span>
+                <span key={o.id} className={o === origin ? 'is-on' : undefined} onClick={o === origin ? visit : undefined} ref={(el) => { if (el) labels.current.set(o.id, el); }}>{o.name}{o === origin && ': побывать там'}</span>
               ))}
             </div>
           </>
@@ -204,10 +233,10 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew }
       </div>
       <div className="origins__list" role="group" aria-label="Страны">
         {ORIGINS.map((o) => (
-          <button key={o.id} type="button" aria-pressed={o === origin} onClick={() => pick(o.id)}>{o.name}</button>
+          <button key={o.id} type="button" aria-pressed={o === origin} onClick={() => { if (o !== origin) pick(o.id); }}>{o.name}</button>
         ))}
       </div>
-      <LotCard origin={origin} lot={lot} onLot={(next) => onChoice({ origin, lot: next })} onBrew={onBrew} />
+      <LotCard origin={origin} lot={lot} onLot={(next) => onChoice({ origin, lot: next })} onBrew={onBrew} onVisit={visit} />
       <p className="sr-only" role="status">{origin.name}: {lot.name}</p>
       <p className="origins__credit">
         Снимок Земли: NASA. Границы: Natural Earth.{photo && <> Фото: <a href={photo.url} target="_blank" rel="noreferrer">{photo.author}</a>, {photo.license}.</>}

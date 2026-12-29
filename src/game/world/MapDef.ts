@@ -61,8 +61,6 @@ export interface ObjDef {
 export type TriggerAction =
   | { type: 'door'; target: SceneKey; spawn: string; door?: string; arriveDoor?: string }
   | { type: 'projects'; buildingId?: string }
-  | { type: 'game'; id: string }
-  | { type: 'hens' }
   | { type: 'info'; message: string };
 
 export interface Trigger {

@@ -293,21 +293,11 @@ export abstract class WorldScene extends Phaser.Scene {
         this.onOpenProjects();
         EventBus.emit('ui:open-projects', a.buildingId ? { buildingId: a.buildingId } : {});
         break;
-      case 'game':
-        this.player.halt();
-        EventBus.emit('ui:open-game', { id: a.id });
-        break;
-      case 'hens':
-        this.onHens();
-        break;
       case 'info':
         EventBus.emit('game:prompt', { text: a.message, action: trigger.actionLabel });
         break;
     }
   }
-
-  /** Хук: фермер просит собрать кур (только деревня). */
-  protected onHens(): void {}
 
   /** Хук: реакция мира на открытие карточки (сундук в банке и т. п.). */
   protected onOpenProjects(): void {}
