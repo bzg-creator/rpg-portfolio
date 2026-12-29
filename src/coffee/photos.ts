@@ -11,4 +11,10 @@ export const FARM_PHOTOS: Record<string, { alt: string; author: string; license:
   'costa-rica': { alt: "Ряды кофейных деревьев на закате, Эредия", author: "Victor Quirós A", license: 'CC BY-SA 3.0', url: "https://commons.wikimedia.org/wiki/File:Cafetal_en_Santa_B%C3%A1rbara_de_Heredia.jpg" },
   'nicaragua': { alt: "Зерно сушится на ферме возле Матагальпы", author: "Adam Jones", license: 'CC BY-SA 2.0', url: "https://commons.wikimedia.org/wiki/File:Still_Life_with_Coffee_Beans_Drying_-_Finca_Esperanza_Verde_-_Near_Matagalpa_-_Nicaragua_(30806932004).jpg" },
   'mexico': { alt: "Кофейные ягоды на ферме Ла-Чонита", author: "AlejandroLinaresGarcia", license: 'CC BY-SA 3.0', url: "https://commons.wikimedia.org/wiki/File:CoffeeberriesLaChonita.JPG" },
+  'panama': { alt: "Вид с кофейной фермы Finca Lérida", author: "gailhampshire from Cradley, Malvern, U.K", license: 'CC BY 2.0', url: "https://commons.wikimedia.org/wiki/File:View_from_Finca_Lerida_coffee_plantation_-_Flickr_-_gailhampshire.jpg" },
+  'south-africa': { alt: "Спелые ягоды Coffea racemosa", author: "Ton Rulkens", license: 'CC BY-SA 2.0', url: "https://commons.wikimedia.org/wiki/File:Coffea_racemosa_berries.jpg" },
+  'vietnam': { alt: "Кофейные поля у Далата", author: "RG72", license: 'CC BY-SA 4.0', url: "https://commons.wikimedia.org/wiki/File:Kafarboj_sur_kampoj_apud_Da_Lat,_Vjetnamio_07.jpg" },
+  'india': { alt: "Кофе под тенью деревьев, Чикмагалур", author: "Anand Osuri", license: 'CC BY-SA 4.0', url: "https://commons.wikimedia.org/wiki/File:Traditional_shade_coffee_plantation_Chikmagalur_1.jpg" },
+  'indonesia': { alt: "Обжарка кофе вручную на ферме", author: "Jorge Láscar from Melbourne, Australia", license: 'CC BY 2.0', url: "https://commons.wikimedia.org/wiki/File:Roasting_coffee_-_Satria_coffee_plantation_(17058380675).jpg" },
+  'jamaica': { alt: "Бочки с кофе Блю Маунтин", author: "Wade van laius", license: 'общественное достояние (CC0)', url: "https://commons.wikimedia.org/wiki/File:Barrels_of_Jamaica_Blue_Mountain_coffee_beans.jpg" },
 };

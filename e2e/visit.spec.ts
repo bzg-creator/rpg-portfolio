@@ -11,6 +11,7 @@ test.describe('Поездка на плантацию', () => {
   });
 
   test('у каждой страны есть место, панорама открывается с карточки, Escape и «Назад» возвращают к глобусу', async ({ page, errors }) => {
+    test.setTimeout(120_000);
     expect(Object.keys(PLACES).sort()).toEqual(ORIGINS.map((o) => o.id).sort());
     await page.goto('/?lite#coffee');
     await expect(page.locator('iframe')).toHaveCount(0);
@@ -72,4 +73,31 @@ test.describe('Поездка на плантацию', () => {
       noErrors(errors);
     });
   }
+
+  test('телефон с сенсором: стик ведёт, «Сорвать» собирает, ничего не перекрыто', async ({ browser }) => {
+    test.setTimeout(240_000);
+    const context = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto('/?lite#coffee/hawaii');
+    await page.getByRole('button', { name: 'Собрать кофе' }).tap();
+    const farm = page.getByTestId('farm');
+    await expect(farm).toHaveClass(/is-ready/, { timeout: 90_000 });
+    const stick = (await page.getByTestId('farm-stick').boundingBox())!;
+    const pick = farm.getByRole('button', { name: 'Сорвать' });
+    const button = (await pick.boundingBox())!;
+    const field = (await farm.boundingBox())!;
+    expect(button.x).toBeGreaterThan(stick.x + stick.width);
+    expect(button.y).toBeGreaterThan(field.y + field.height / 2);
+    expect(stick.y + stick.height).toBeLessThanOrEqual(field.y + field.height);
+    const cdp = await context.newCDPSession(page);
+    const [x, y] = [stick.x + stick.width / 2, stick.y + stick.height / 2];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 40 }] });
+    await expect(page.locator('.farm__stick i')).toHaveClass(/is-held/);
+    await page.waitForTimeout(1500);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.locator('.farm__stick i')).not.toHaveClass(/is-held/);
+    await expect.poll(async () => { await pick.tap(); return Number(await farm.getAttribute('data-picked')); }, { timeout: 60_000, intervals: [900] }).toBeGreaterThan(0);
+    await context.close();
+  });
 });

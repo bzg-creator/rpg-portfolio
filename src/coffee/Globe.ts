@@ -7,7 +7,7 @@ const DEG = Math.PI / 180;
 /** Перелёт к стране, мс. */
 const FLY_MS = 1300;
 const TROPIC = 23.44;
-const SMALL = new Set(['rwanda', 'guatemala', 'salvador', 'honduras', 'nicaragua', 'costa-rica']);
+const SMALL = new Set(['rwanda', 'guatemala', 'salvador', 'honduras', 'nicaragua', 'costa-rica', 'burundi', 'panama', 'jamaica', 'hawaii', 'galapagos', 'st-helena', 'canary', 'reunion']);
 
 const point = (lat: number, lon: number, r = 1) => {
   const phi = (90 - lat) * DEG;
@@ -240,6 +240,8 @@ export class Globe {
     const shop = SHOPS[lot.shop];
     const b = point(shop.lat, shop.lon);
     const angle = a.angleTo(b);
+    // ферма продаёт сама: везти некуда
+    if (angle < 0.02) return;
     const lift = Math.min(0.2, 0.05 + angle * 0.09);
     const pts = Array.from({ length: 65 }, (_, i) => {
       const t = i / 64;
@@ -281,7 +283,7 @@ export class Globe {
     this.spin = { lat: 0, lon: 0 };
     // смещаем взгляд к маршруту, чтобы дуга не уходила сразу за край
     const east = SHOPS[lot.shop].lon - lot.lon;
-    // мелкие страны Центральной Америки и Руанда: подлетаем ближе, чтобы метки разошлись
+    // мелкие страны и острова: подлетаем ближе, чтобы метки разошлись
     const small = SMALL.has(id!);
     const to = { lat: lot.lat + (small ? 3 : 7), lon: lot.lon + (small ? 5 : Math.min(16, east * 0.12)), zoom: small ? 2.3 : 1.2 };
     let dLon = (to.lon - this.spot.lon) % 360;

@@ -1,11 +1,16 @@
 import { test, expect, noErrors, GL_ARGS } from './helpers';
-import { ORIGINS, distanceKm, SHOPS } from '../src/coffee/origins';
+import { ORIGINS, distanceKm, inTenge, SHOPS } from '../src/coffee/origins';
 
 test.use({ launchOptions: { args: GL_ARGS } });
 
+const HOSTS: Record<keyof typeof SHOPS, string> = {
+  serikov: 'serikovcoffee.kz', almaty: 'almaty.coffee', logia: 'coffeelogia.kz', craft: 'craftcoffee.kz', seventy: 'seventycoffee.kz', barista: 'baristashop.kz',
+  island: 'seaislandcoffee.com', volcanica: 'volcanicacoffee.com', greenwell: 'greenwellfarms.com', skybury: 'skybury.com.au', grain: 'graindexcellence.com',
+};
+
 test.describe('Кофейный глобус', () => {
   test('каждая страна и каждый лот: карточка, фото, ссылка на магазин', async ({ page, errors }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     await page.goto('/?lite#coffee');
     const card = page.getByTestId('coffee-lot');
     const countries = page.getByRole('group', { name: 'Страны' });
@@ -16,13 +21,18 @@ test.describe('Кофейный глобус', () => {
       for (const [i, lot] of origin.lots.entries()) {
         if (origin.lots.length > 1) await tabs.nth(i).click();
         await expect(card.getByRole('heading', { name: lot.name, exact: true })).toBeVisible();
-        await expect(card).toContainText(lot.price);
+        await expect(card.locator('.lot__shop')).toContainText(lot.price);
+        await expect(card.locator('.lot__shop')).toContainText(SHOPS[lot.shop].name);
+        // зарубежную цену сразу видно и в тенге
+        await expect(card.locator('.lot__shop strong span')).toHaveCount(lot.price.includes('₸') ? 0 : 1);
         await expect(card.getByRole('link', { name: /Заказать/ })).toHaveAttribute('href', lot.url);
-        expect(new URL(lot.url).hostname).toBe(lot.shop === 'serikov' ? 'serikovcoffee.kz' : 'almaty.coffee');
+        expect(new URL(lot.url).hostname).toBe(HOSTS[lot.shop]);
       }
       const photo = card.locator('img');
       if (await photo.count()) await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(840);
     }
+    expect(inTenge('£10 за 125 г')).toMatch(/^около 5\s800 ₸$/);
+    expect(inTenge('139,90 € за 250 г')).toMatch(/^около 68\s200 ₸$/);
     expect(Math.round(distanceKm({ lat: 0, lon: 0 }, { lat: 0, lon: 90 }))).toBe(10008);
     expect(distanceKm(ORIGINS[0]!.lots[0]!, SHOPS.serikov)).toBeGreaterThan(5000);
     noErrors(errors);
@@ -67,7 +77,7 @@ test.describe('Кофейный глобус', () => {
       await page.setViewportSize({ width, height });
       await page.goto('/?lite#coffee');
       await expect(page.getByTestId('coffee-flat')).toBeVisible();
-      await page.getByRole('group', { name: 'Страны' }).getByRole('button', { name: 'Мексика' }).click();
+      await page.getByRole('group', { name: 'Страны' }).getByRole('button', { name: 'Мексика', exact: true }).click();
       await expect(page.getByTestId('coffee-lot')).toContainText('Чьяпас');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       noErrors(errors);

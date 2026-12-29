@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { liteDefault } from '../landing/StaticDesk';
 import type { Globe, GlobeLabel } from './Globe';
-import { CHECKED, distanceKm, noteColor, ORIGINS, SHOPS, type Lot, type Origin } from './origins';
+import { CHECKED, distanceKm, inTenge, noteColor, ORIGINS, SHOPS, type Lot, type Origin } from './origins';
 import { FARM_PHOTOS } from './photos';
 import './origins.css';
 
 const BASE = `${import.meta.env.BASE_URL}coffee/`;
 const km = (value: number) => (Math.round(value / 100) * 100).toLocaleString('ru-RU');
 
-/** Плоская карта без WebGL и в облегчённом режиме: снимок между 40° ю. ш. и 56° с. ш. */
-const FLAT = { north: 56, south: -40, west: -125, east: 90 };
+/** Плоская карта без WebGL и в облегчённом режиме: окно в 215° долготы, выбранная страна ближе к середине. */
+const FLAT = { north: 56, south: -40, wide: 215 };
 
 function FlatMap({ selected, onPick }: { selected: string; onPick: (id: string) => void }) {
-  const w = FLAT.east - FLAT.west;
+  const w = FLAT.wide;
+  const lon = ORIGINS.find((o) => o.id === selected)!.lots[0]!.lon;
+  const west = Math.max(-180, Math.min(180 - w, lon - w / 2));
   const h = FLAT.north - FLAT.south;
   return (
     <div className="flat-map" data-testid="coffee-flat" style={{ aspectRatio: `${w} / ${h}` }}>
       <img
         src={`${BASE}earth.webp`}
         alt=""
-        style={{ width: `${(360 / w) * 100}%`, left: `${(-(FLAT.west + 180) / w) * 100}%`, top: `${(-(90 - FLAT.north) / h) * 100}%` }}
+        style={{ width: `${(360 / w) * 100}%`, left: `${(-(west + 180) / w) * 100}%`, top: `${(-(90 - FLAT.north) / h) * 100}%` }}
       />
       {ORIGINS.map((o) => (
         <button
@@ -27,8 +29,8 @@ function FlatMap({ selected, onPick }: { selected: string; onPick: (id: string) 
           type="button"
           tabIndex={-1}
           aria-hidden="true"
-          className={o.id === selected ? 'is-on' : undefined}
-          style={{ left: `${((o.lots[0]!.lon - FLAT.west) / w) * 100}%`, top: `${((FLAT.north - o.lots[0]!.lat) / h) * 100}%` }}
+          className={o.id === selected ? `is-on${(o.lots[0]!.lon - west) / w > 0.55 ? ' is-east' : ''}` : undefined}
+          style={{ left: `${((o.lots[0]!.lon - west) / w) * 100}%`, top: `${((FLAT.north - o.lots[0]!.lat) / h) * 100}%` }}
           onClick={() => onPick(o.id)}
         >
           <span>{o.name}{o.id === selected && ': побывать там'}</span>
@@ -41,6 +43,8 @@ function FlatMap({ selected, onPick }: { selected: string; onPick: (id: string) 
 function LotCard({ origin, lot, onLot, onBrew, onVisit }: { origin: Origin; lot: Lot; onLot: (lot: Lot) => void; onBrew: () => void; onVisit: () => void }) {
   const shop = SHOPS[lot.shop];
   const photo = FARM_PHOTOS[origin.id];
+  const tenge = inTenge(lot.price);
+  const far = distanceKm(lot, shop);
   return (
     <article className="lot" aria-label={`Кофе ${origin.from}`} data-testid="coffee-lot">
       {photo && (
@@ -51,36 +55,43 @@ function LotCard({ origin, lot, onLot, onBrew, onVisit }: { origin: Origin; lot:
       <div className="lot__body">
         <p className="lot__place">{origin.name}, {lot.region}</p>
         <h2>{lot.name}</h2>
-        {origin.lots.length > 1 && (
-          <div className="lot__tabs" role="group" aria-label={`Другой кофе ${origin.from}`}>
-            {origin.lots.map((l) => (
-              <button key={l.url} type="button" aria-pressed={l === lot} onClick={() => onLot(l)}>{l.name.split(',')[l.name.includes('анаэробная') ? 1 : 0]!.trim().replace(/^./, (c) => c.toUpperCase())}</button>
-            ))}
-          </div>
-        )}
+        {origin.fact && <p className="lot__fact">{origin.fact}</p>}
         <button type="button" className="lot__visit" onClick={onVisit}>Побывать там<span>Панорама Google и сбор кофе</span></button>
-        <div className="bouquet">
+        {lot.notes.length > 0 && <div className="bouquet">
           <div className="bouquet__colors" aria-hidden="true">
             {lot.notes.map((n) => <i key={n} style={{ background: noteColor(n) }} />)}
           </div>
           <p>{lot.notes.join(', ')}</p>
-        </div>
+        </div>}
         <dl>
           {lot.maker && <div><dt>{lot.maker.kind}</dt><dd>{lot.maker.name}</dd></div>}
           {lot.variety && <div><dt>Сорт</dt><dd>{lot.variety}</dd></div>}
-          <div><dt>Обработка</dt><dd>{lot.process}</dd></div>
-          <div><dt>Обжарка</dt><dd>{lot.roast}</dd></div>
+          {lot.process && <div><dt>Обработка</dt><dd>{lot.process}</dd></div>}
+          {lot.roast && <div><dt>Обжарка</dt><dd>{lot.roast}</dd></div>}
           {lot.harvest && <div><dt>Урожай</dt><dd>{lot.harvest}</dd></div>}
-          <div><dt>Оценка</dt><dd>{lot.score} из 100</dd></div>
+          {lot.score && <div><dt>Оценка</dt><dd>{lot.score} из 100</dd></div>}
         </dl>
         <div className="lot__shop">
-          <p><b>{shop.name}</b>{shop.about} От района до города {shop.city} {km(distanceKm(lot, shop))} км по прямой.</p>
+          <p><b>{shop.name}</b>{shop.about} {shop.ships}{far > 300 && <> Путь зерна до города {shop.city}: {km(far)} км по прямой.</>}</p>
           <div>
-            <strong>{lot.price}</strong>
+            <strong>{lot.price}{tenge && <span>{tenge} без доставки</span>}</strong>
             <a className="lot__buy" href={lot.url} target="_blank" rel="noreferrer">Заказать<span className="sr-only"> на сайте {shop.name}, откроется новая вкладка</span></a>
           </div>
           <small>Цена на {CHECKED}. Наличие смотрите в магазине.</small>
         </div>
+        {origin.lots.length > 1 && (
+          <div className="lot__more">
+            <p id="lot-more">Что ещё купить {origin.from}</p>
+            <div role="group" aria-labelledby="lot-more">
+              {origin.lots.map((l) => (
+                <button key={l.url} type="button" aria-pressed={l === lot} onClick={() => onLot(l)}>
+                  <span>{l.name}<small>{SHOPS[l.shop].name}</small></span>
+                  <span>{l.price}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <button type="button" className="lot__brew" onClick={onBrew}>Как сварить</button>
       </div>
     </article>
@@ -98,6 +109,7 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, 
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const labels = useRef(new Map<string, HTMLSpanElement>());
+  const list = useRef<HTMLDivElement>(null);
   const globe = useRef<Globe | null>(null);
   const current = useRef({ origin, lot });
   const hovered = useRef<string | null>(null);
@@ -135,6 +147,10 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, 
     const rank = (id: string) => (id === current.current.origin.id ? 0 : id === hovered.current ? 1 : 2);
     const taken: { x: number; y: number; w: number }[] = [];
     const pins = points.filter((p) => p.shown > 0.05);
+    const box = stage.current!.getBoundingClientRect();
+    // на широком экране список стран лежит поверх шара: подписи под него не заходят
+    const menu = list.current!.getBoundingClientRect();
+    const under = (x: number, y: number) => x + box.left < menu.right + 8 && y + box.top > menu.top - 24 && y + box.top < menu.bottom;
     for (const p of [...points].sort((a, b) => rank(a.id) - rank(b.id))) {
       const el = labels.current.get(p.id);
       if (!el) continue;
@@ -146,8 +162,11 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, 
         !pins.some((o) => o !== p && o.x > x - 7 && o.x < x + w + 7 && Math.abs(o.y - p.y) < 19);
       const right = p.x + 14;
       const left = p.x - 14 - w;
-      const x = clear(right) ? right : left;
-      const free = p.shown > 0.05 && clear(x);
+      const fits = right + w < box.width - 4 || left < 4;
+      // выбранная страна подписана всегда, остальные уступают ей место
+      const on = p.id === current.current.origin.id;
+      const x = fits && (on || clear(right)) ? right : left;
+      const free = p.shown > 0.05 && (on || (clear(x) && !under(x, y)));
       if (free) taken.push({ x, y, w });
       el.style.opacity = free ? String(p.shown) : '0';
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -172,7 +191,7 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, 
           onLabels: place,
         });
         globe.current = g;
-        const fit = () => (el.clientWidth > 900 ? g.place(0.435, 0.545, 0.76) : g.place(0.5, 0.5, 0.78));
+        const fit = () => (el.clientWidth > 1100 ? g.place(0.455, 0.545, 0.76) : g.place(0.5, 0.5, 0.78));
         fit();
         const size = new ResizeObserver(fit);
         size.observe(el);
@@ -231,9 +250,14 @@ export function OriginsMap({ choice: { origin, lot }, onChoice, onBack, onBrew, 
           </>
         )}
       </div>
-      <div className="origins__list" role="group" aria-label="Страны">
-        {ORIGINS.map((o) => (
-          <button key={o.id} type="button" aria-pressed={o === origin} onClick={() => { if (o !== origin) pick(o.id); }}>{o.name}</button>
+      <div className="origins__list" ref={list} role="group" aria-label="Страны">
+        {([['Известные', false], ['Удивительные', true]] as const).map(([title, rare]) => (
+          <div key={title}>
+            <p>{title}</p>
+            {ORIGINS.filter((o) => !!o.fact === rare).map((o) => (
+              <button key={o.id} type="button" aria-pressed={o === origin} onClick={() => { if (o !== origin) pick(o.id); }}>{o.name}</button>
+            ))}
+          </div>
         ))}
       </div>
       <LotCard origin={origin} lot={lot} onLot={(next) => onChoice({ origin, lot: next })} onBrew={onBrew} onVisit={visit} />
