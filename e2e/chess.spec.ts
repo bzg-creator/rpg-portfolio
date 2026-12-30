@@ -131,9 +131,10 @@ test.describe('Шахматный клуб в деревне', () => {
     await page.screenshot({ path: shot('club-interior.png') });
 
     // по шахматной дорожке к тренеру
-    await holdUntil(page, 'ArrowUp', promptHas('Поговорить с тренером'));
+    await holdUntil(page, 'ArrowUp', promptHas('Тренер'));
     await expect(page.locator('.prompt')).toContainText('Поговорить');
     await page.keyboard.press('e');
+    await page.getByTestId('talk').getByRole('button', { name: 'Показать проект' }).click();
     const dialog = page.locator('dialog.case-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Шахматный тренер', level: 2 })).toBeVisible();
@@ -206,13 +207,13 @@ test.describe('Шахматный клуб в деревне', () => {
     expect(await py()).toBeGreaterThan(86);
     // от входа к тренеру и обратно без препятствий: середина зала свободна
     await setPos(128, 166);
-    await holdUntil(page, 'ArrowUp', promptHas('Поговорить с тренером'));
+    await holdUntil(page, 'ArrowUp', promptHas('Тренер'));
     noErrors(errors);
   });
 
   test('карточка на лендинге и у тренера: одна запись и одна ссылка', async ({ page, errors }) => {
     await page.goto('/?lite');
-    await page.getByRole('link', { name: /Шахматный тренер/ }).click();
+    await page.getByRole('link', { name: 'Шахматный тренер' }).first().click();
     await expect(page).toHaveURL(/#\/case\/chess$/);
     const dialog = page.locator('dialog.case-dialog');
     await expect(dialog).toBeVisible();
@@ -234,10 +235,11 @@ test.describe('Шахматный клуб в деревне', () => {
     await page.evaluate(() => {
       (window as any).__portfolio.scene.player.setPosition(128, 108);
     });
-    await expect(page.locator('.prompt')).toContainText('Поговорить с тренером');
+    await expect(page.locator('.prompt')).toContainText('Тренер');
     await page.keyboard.down('e');
     await page.waitForTimeout(150);
     await page.keyboard.up('e');
+    await page.getByTestId('talk').getByRole('button', { name: 'Показать проект' }).click();
     await expect(page).toHaveURL(/#\/play\/case\/chess$/);
     expect(await dialog.locator('.project').innerText()).toBe(fromLanding);
     noErrors(errors);
@@ -301,6 +303,7 @@ test.describe('Шахматный клуб в деревне', () => {
       await expect(act).toBeVisible();
       await page.screenshot({ path: shot('mobile-club-interior.png') });
       await act.tap();
+      await page.getByTestId('talk').getByRole('button', { name: 'Показать проект' }).tap();
       const dialog = page.locator('dialog.case-dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole('link', { name: /Открыть шахматный тренер/ })).toBeAttached();

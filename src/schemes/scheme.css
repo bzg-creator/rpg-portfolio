@@ -8,7 +8,7 @@
   --s-lit-node: #3a2a1a;
   color: var(--s-text);
 }
-.panel .scheme {
+.panel:not(.panel--night) .scheme {
   --s-node: #fff8e8;
   --s-line: #b79c74;
   --s-text: var(--text);
@@ -36,7 +36,7 @@
   text-align: center;
   transition: background-color 200ms ease, border-color 200ms ease;
 }
-.panel .scheme__node { border-radius: 0; }
+.panel:not(.panel--night) .scheme__node { border-radius: 0; }
 .scheme__node span { white-space: normal; }
 .scheme__node small { color: var(--s-soft); font-size: 0.82rem; }
 .scheme__node.is-lit { border-color: var(--s-lit); background: var(--s-lit-node); }
@@ -47,7 +47,7 @@
 .scheme__steps button:hover { color: var(--s-text); }
 .scheme__steps [aria-pressed='true'] { color: var(--s-text); }
 .scheme__steps [aria-pressed='true']::before { color: var(--s-lit); font-weight: 600; }
-.panel .scheme__steps { margin-top: 16px; }
+.panel:not(.panel--night) .scheme__steps { margin-top: 16px; }
 
 .scheme-pick { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 44px; border-bottom: 1px solid var(--l-line); }
 .scheme-pick button { min-height: 44px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--l-muted); font: 500 1rem var(--l-font); cursor: pointer; }

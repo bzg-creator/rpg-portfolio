@@ -1,17 +1,19 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Scheme } from '../schemes/Scheme';
 import { schemeById } from '../schemes/data';
 import { PROJECTS, getBuilding, projectsForBuilding, type Project } from '../data/projects';
+import { ProjectPicture } from './ProjectPicture';
 
 interface Props {
   open: boolean;
-  /** Если задано — карточка показывает проекты этого здания. */
+  /** Если задано, доска показывает проекты этого здания. */
   buildingId?: string;
   onClose: () => void;
+  onOpenCase: (projectId: string) => void;
 }
 
-/** Модальная карточка проектов на нативном <dialog>: ловушка фокуса и Esc из коробки. */
-export function ProjectsDialog({ open, buildingId, onClose }: Props) {
+/** Доска проектов в деревне: картинки с подписями, нажатие открывает кейс. */
+export function ProjectsDialog({ open, buildingId, onClose, onOpenCase }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const downOnBackdrop = useRef(false);
@@ -33,7 +35,7 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
   return (
     <dialog
       ref={ref}
-      className="projects-dialog"
+      className="projects-dialog board-dialog"
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
@@ -51,27 +53,32 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
     >
       <div className="panel">
         <header className="panel__header">
-          <div>
-            <p className="eyebrow">{building ? `Здание · ${building.name}` : 'Доска проектов'}</p>
-            <h2 id={titleId} className="pixel-title">
-              {building ? building.name : 'Все проекты'}
-            </h2>
-          </div>
+          <h2 id={titleId} className="pixel-title">
+            {building ? building.name : 'Все проекты'}
+          </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Закрыть карточку проектов">
             <span aria-hidden="true">✕</span>
           </button>
         </header>
 
         <div className="panel__body" ref={bodyRef}>
-          {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} />
-          ))}
-
+          <ul className="board">
+            {projects.map((p) => (
+              <li key={p.id} className="board__item" data-project={p.id}>
+                <ProjectPicture project={p} plain />
+                <p className="board__place">{getBuilding(p.buildingId)?.name}</p>
+                <h3>
+                  <button type="button" onClick={() => onOpenCase(p.id)}>{p.title}</button>
+                </h3>
+                {p.tagline && <p>{p.tagline}</p>}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <footer className="panel__footer">
           <button type="button" className="btn btn--primary" onClick={onClose}>
-            {building ? 'Вернуться в зал' : 'Вернуться в игру'}
+            Вернуться в игру
           </button>
         </footer>
       </div>
@@ -80,70 +87,45 @@ export function ProjectsDialog({ open, buildingId, onClose }: Props) {
 }
 
 /**
- * Содержимое кейса. Одна и та же карточка показывается у банкира в игре,
- * на доске проектов и по прямой ссылке с лендинга.
- * Показываем только заполненные поля (src/data/projects.ts): пустые не выводятся заглушками.
- * titled=false — заголовок уже есть у окна (диалог кейса).
+ * Содержимое кейса. Одна и та же карточка открывается у жителей деревни, с доски проектов,
+ * на главной и по прямой ссылке. Пустые поля (src/data/projects.ts) не выводятся.
  */
-export function ProjectCard({ project: p, titled = true }: { project: Project; titled?: boolean }) {
-  const facts: Array<[string, ReactNode]> = [];
-  if (p.description) facts.push(['Описание', p.description]);
-  if (p.role) facts.push(['Моя роль', p.role]);
-  if (p.stack && p.stack.length > 0)
-    facts.push([
-      'Стек',
-      <ul className="chips">
-        {p.stack.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ul>,
-    ]);
+export function ProjectCard({ project: p }: { project: Project }) {
   const scheme = schemeById(p.id);
-  if (scheme) facts.push(['Как устроено', <Scheme def={scheme} />]);
-  const links = [p.code, p.demo].filter((l): l is NonNullable<typeof l> => !!l);
-  if (links.length || p.linkStatus)
-    facts.push([
-      'Ссылки',
-      <span className="links">
-        {links.map((l) => (
-          <a key={l.href} className="btn" href={l.href} target="_blank" rel="noopener noreferrer">
-            {l.label}
-            <span className="sr-only">&nbsp;(откроется в новой вкладке)</span>
-          </a>
-        ))}
-        {p.linkStatus && (
-          <span className="links__status">
-            {p.linkStatus}
-          </span>
-        )}
-      </span>,
-    ]);
+  const links = [p.demo, p.code].filter((l): l is NonNullable<typeof l> => !!l);
   return (
     <article className="project" data-project={p.id}>
-      {titled && (
-        <div className="project__head">
-          <h3 className="project__title">{p.title}</h3>
-        </div>
-      )}
-      {p.tagline && <p className="project__tagline">{p.tagline}</p>}
-
-      {p.screenshot && (
-        <figure className="project__shot">
-          <img src={p.screenshot.src} alt={p.screenshot.alt} loading="lazy" />
-        </figure>
-      )}
-
-      {facts.length > 0 ? (
-        <dl className="project__facts">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+      <div className="project__top">
+        <ProjectPicture project={p} />
+        <div className="project__lead">
+          {p.tagline && <p className="project__tagline">{p.tagline}</p>}
+          {(links.length > 0 || p.linkStatus) && (
+            <div className="project__links">
+              {links.map((l) =>
+                l.href.startsWith('#') ? (
+                  <a key={l.href} className="btn" href={l.href}>{l.label}</a>
+                ) : (
+                  <a key={l.href} className="btn" href={l.href} target="_blank" rel="noopener noreferrer">
+                    {l.label}
+                    <span className="sr-only">&nbsp;(откроется в новой вкладке)</span>
+                  </a>
+                ),
+              )}
+              {p.linkStatus && <span className="links__status">{p.linkStatus}</span>}
             </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="project__soon">Подробности кейса скоро появятся.</p>
+          )}
+          {p.description && <p className="project__about">{p.description}</p>}
+          {p.role && <p className="project__stack"><b>Моя роль:</b> {p.role}</p>}
+          {p.stack && p.stack.length > 0 && <p className="project__stack"><b>Стек:</b> {p.stack.join(', ')}</p>}
+          {!p.tagline && !p.description && <p className="project__soon">Подробности кейса скоро появятся.</p>}
+        </div>
+      </div>
+
+      {scheme && (
+        <section className="project__how">
+          <h3>Как устроено</h3>
+          <Scheme def={scheme} />
+        </section>
       )}
     </article>
   );

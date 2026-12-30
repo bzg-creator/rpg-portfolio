@@ -3,9 +3,12 @@ import type Phaser from 'phaser';
 import { PhaserGame } from '../game/PhaserGame';
 import { EventBus, type EventsMap, type SceneKey } from '../game/EventBus';
 import { projectsForBuilding } from '../data/projects';
+import { TALKS, type TalkAction } from '../data/talks';
 import { ProjectsDialog } from '../ui/ProjectsDialog';
 import { TouchControls } from '../ui/TouchControls';
 import { ArenaHud, ArenaResult } from '../ui/Arena';
+import { TalkBox } from '../ui/TalkBox';
+import { navigate } from './router';
 
 const TOUCH_QUERY = '(pointer: coarse)';
 /** ?shot — снимок деревни для экрана ноутбука: без HUD. */
@@ -39,6 +42,8 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
   const [scene, setScene] = useState<{ key: SceneKey; title: string } | null>(null);
   const [prompt, setPrompt] = useState<EventsMap['game:prompt']>(null);
   const [dialog, setDialog] = useState<{ open: boolean; buildingId?: string }>({ open: false });
+  /** С кем идёт разговор (src/data/talks.ts). */
+  const [talk, setTalk] = useState<string | null>(null);
   const [hud, setHud] = useState<EventsMap['arena:hud'] | null>(null);
   const [result, setResult] = useState<EventsMap['arena:result'] | null>(null);
   const [touch, setTouch] = useState(detectTouch);
@@ -70,7 +75,9 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
         setBanner((b) => ({ title: s.title.split(' · ')[0] ?? s.title, n: (b?.n ?? 0) + 1 }));
         if (s.key !== 'Arena') setHud(null);
         setResult(null);
+        setTalk(null);
       }),
+      EventBus.on('ui:talk', ({ talkId }) => talkId in TALKS && setTalk(talkId)),
       EventBus.on('game:prompt', setPrompt),
       EventBus.on('game:time', setTime),
       EventBus.on('arena:hud', setHud),
@@ -102,7 +109,10 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
         } else game.loop.sleep();
       }
     }
-    if (!active) setDialog({ open: false });
+    if (!active) {
+      setDialog({ open: false });
+      setTalk(null);
+    }
     document.documentElement.classList.toggle('game-open', active);
     // фокус переходит в игру — клавиатурному посетителю не нужно искать её с начала страницы
     if (active) shellRef.current?.focus({ preventScroll: true });
@@ -128,7 +138,7 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
   }, [banner]);
 
   // Пока открыт модальный слой, игра не принимает ввод.
-  const modalOpen = dialog.open || result !== null || caseOpen;
+  const modalOpen = dialog.open || talk !== null || result !== null || caseOpen;
   const modalRef = useRef(modalOpen);
   modalRef.current = modalOpen;
   useEffect(() => {
@@ -147,6 +157,21 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
       if (target) target.focus();
       else (document.activeElement as HTMLElement | null)?.blur();
     });
+  }, []);
+
+  const talking = talk !== null;
+  useEffect(() => {
+    if (talking) return () => EventBus.emit('ui:talk-end');
+  }, [talking]);
+
+  const onTalkAction = useCallback((action: TalkAction) => {
+    if (action.type === 'link') {
+      window.location.href = action.href;
+      return;
+    }
+    setTalk(null);
+    if (action.type === 'case') onOpenCaseRef.current(action.projectId);
+    else navigate({ view: 'coffee' });
   }, []);
 
   const inArena = scene?.key === 'Arena';
@@ -237,6 +262,18 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
 
       {touch && !modalOpen && active && <TouchControls showAttack={inArena} actionLabel={prompt?.action ?? null} />}
 
+      {talk && active && (
+        <TalkBox
+          key={talk}
+          talkId={talk}
+          onAction={onTalkAction}
+          onClose={() => {
+            setTalk(null);
+            releaseFocus();
+          }}
+        />
+      )}
+
       {result && active && (
         <ArenaResult
           won={result.won}
@@ -253,7 +290,10 @@ export function GameApp({ active, caseOpen, onExit, onOpenCase }: Props) {
         />
       )}
 
-      <ProjectsDialog open={dialog.open && active} buildingId={dialog.buildingId} onClose={closeProjects} />
+      <ProjectsDialog open={dialog.open && active} buildingId={dialog.buildingId} onClose={closeProjects} onOpenCase={(id) => {
+        setDialog({ open: false });
+        onOpenCase(id);
+      }} />
     </main>
   );
 }

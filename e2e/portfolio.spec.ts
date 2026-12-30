@@ -31,6 +31,9 @@ test.describe('1. Площадь -> банк -> карточка -> площад
     // к стойке банкира
     await holdUntil(page, 'ArrowUp', `${promptText}("Банкир")`);
     await page.keyboard.press('e');
+    // банкир здоровается, первый ответ уже выбран: «Показать проект»
+    await expect(page.getByTestId('talk')).toContainText('Банкир');
+    await page.keyboard.press('e');
     // банкир открывает общий кейс — тот же, что карточка на лендинге
     const dialog = page.locator('dialog.case-dialog');
     await expect(dialog).toBeVisible();

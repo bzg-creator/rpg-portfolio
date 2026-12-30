@@ -12,7 +12,7 @@ test('облегчённый режим без WebGL: обход стола сн
   await expect(page.getByRole('img', { name: /Рабочий стол вечером/ })).toBeVisible();
   // без WebGL выбирать нечего: переключателя режима нет
   await expect(page.getByRole('button', { name: 'Облегчённый режим' })).toHaveCount(0);
-  await page.getByRole('link', { name: /FinTech Expense Analyser/ }).click();
+  await page.getByRole('link', { name: /FinTech Expense Analyser/ }).first().click();
   await expect(page.locator('dialog.case-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Открыть ноутбук' }).click();

@@ -5,6 +5,8 @@ import { ProjectCard } from '../ui/ProjectsDialog';
 interface Props {
   /** id кейса из маршрута; undefined — окно закрыто. */
   projectId?: string;
+  /** Открыт на главной: тёмный вид. В деревне карточка на пергаменте. */
+  night: boolean;
   onClose: () => void;
 }
 
@@ -12,7 +14,7 @@ interface Props {
  * Окно кейса. Открывается по маршруту #/case/<id> или #/play/case/<id> —
  * и с лендинга, и у банкира в игре, и по прямой ссылке. Содержимое — общий ProjectCard.
  */
-export function CaseDialog({ projectId, onClose }: Props) {
+export function CaseDialog({ projectId, night, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const downOnBackdrop = useRef(false);
@@ -26,6 +28,8 @@ export function CaseDialog({ projectId, onClose }: Props) {
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
+      // фокус на заголовок: окно не начинается с обведённого крестика
+      dialog.querySelector('h2')?.focus();
       if (bodyRef.current) bodyRef.current.scrollTop = 0;
     }
     if (!open && dialog.open) dialog.close();
@@ -49,11 +53,11 @@ export function CaseDialog({ projectId, onClose }: Props) {
       }}
     >
       {open && (
-        <div className="panel">
+        <div className={night ? 'panel panel--night' : 'panel'}>
           <header className="panel__header">
             <div>
-              <p className="eyebrow">{building ? `Кейс · здание «${building.name}»` : 'Кейс'}</p>
-              <h2 id={titleId} className="pixel-title">
+              {building && <p className="panel__place">В деревне: {building.name.toLowerCase()}</p>}
+              <h2 id={titleId} className="pixel-title" tabIndex={-1}>
                 {project ? project.title : 'Кейс не найден'}
               </h2>
             </div>
@@ -63,16 +67,11 @@ export function CaseDialog({ projectId, onClose }: Props) {
           </header>
           <div className="panel__body" ref={bodyRef}>
             {project ? (
-              <ProjectCard project={project} titled={false} />
+              <ProjectCard project={project} />
             ) : (
               <p>Такого кейса нет. Посмотрите список проектов на главной странице.</p>
             )}
           </div>
-          <footer className="panel__footer">
-            <button type="button" className="btn btn--primary" onClick={onClose}>
-              Закрыть
-            </button>
-          </footer>
         </div>
       )}
     </dialog>

@@ -10,6 +10,9 @@
     "fw": 18,
     "fh": 22
   },
+  "buildings/cafe": {
+    "url": "assets/buildings/cafe.png"
+  },
   "buildings/chess-club": {
     "url": "assets/buildings/chess-club.png"
   },
@@ -33,6 +36,11 @@
   },
   "characters/banker": {
     "url": "assets/characters/banker.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/barista": {
+    "url": "assets/characters/barista.png",
     "fw": 24,
     "fh": 32
   },
@@ -61,6 +69,11 @@
     "fw": 24,
     "fh": 32
   },
+  "characters/driver": {
+    "url": "assets/characters/driver.png",
+    "fw": 24,
+    "fh": 32
+  },
   "characters/elder": {
     "url": "assets/characters/elder.png",
     "fw": 24,
@@ -68,6 +81,11 @@
   },
   "characters/farmer": {
     "url": "assets/characters/farmer.png",
+    "fw": 24,
+    "fh": 32
+  },
+  "characters/guest": {
+    "url": "assets/characters/guest.png",
     "fw": 24,
     "fh": 32
   },
@@ -98,6 +116,16 @@
     "url": "assets/fx/lamp-post.png",
     "fw": 12,
     "fh": 34
+  },
+  "fx/steam": {
+    "url": "assets/fx/steam.png",
+    "fw": 8,
+    "fh": 12
+  },
+  "fx/talk": {
+    "url": "assets/fx/talk.png",
+    "fw": 13,
+    "fh": 12
   },
   "fx/wall-torch": {
     "url": "assets/fx/wall-torch.png",
@@ -219,6 +247,30 @@
   "props/bench": {
     "url": "assets/props/bench.png"
   },
+  "props/cafe-board": {
+    "url": "assets/props/cafe-board.png"
+  },
+  "props/cafe-counter": {
+    "url": "assets/props/cafe-counter.png"
+  },
+  "props/cafe-menu": {
+    "url": "assets/props/cafe-menu.png"
+  },
+  "props/cafe-rug": {
+    "url": "assets/props/cafe-rug.png"
+  },
+  "props/cafe-shelf": {
+    "url": "assets/props/cafe-shelf.png"
+  },
+  "props/cafe-table": {
+    "url": "assets/props/cafe-table.png"
+  },
+  "props/cafe-wall": {
+    "url": "assets/props/cafe-wall.png"
+  },
+  "props/cafe-window": {
+    "url": "assets/props/cafe-window.png"
+  },
   "props/cart": {
     "url": "assets/props/cart.png"
   },
@@ -255,6 +307,11 @@
   },
   "props/flower-pot-red": {
     "url": "assets/props/flower-pot-red.png"
+  },
+  "props/globe": {
+    "url": "assets/props/globe.png",
+    "fw": 24,
+    "fh": 32
   },
   "props/hay-bale": {
     "url": "assets/props/hay-bale.png"

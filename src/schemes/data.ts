@@ -82,6 +82,22 @@ export const SCHEMES: SchemeDef[] = [
     ],
   },
   {
+    id: 'coffee',
+    title: 'Кофейный глобус',
+    layers: [
+      [n('globe', 'Глобус', 'three.js')],
+      [n('card', 'Карточка страны', 'React')],
+      [n('lots', 'Зёрна, цены, магазины', 'TypeScript'), n('pano', 'Панорама места', 'Google Street View'), n('farm', 'Плантация', 'three.js')],
+    ],
+    edges: [['globe', 'card'], ['card', 'lots'], ['card', 'pano'], ['card', 'farm']],
+    steps: [
+      { text: 'Нажатие на страну открывает её карточку. Без WebGL вместо глобуса стоит плоская карта.', path: ['globe', 'card'] },
+      { text: 'Цены и ссылки на магазины лежат в одном файле вместе с датой проверки.', path: ['globe', 'card', 'lots'] },
+      { text: '«Осмотреться» показывает место на панораме Google.', path: ['card', 'pano'] },
+      { text: 'Плантация скачивается отдельно, только когда туда поехали.', path: ['card', 'farm'] },
+    ],
+  },
+  {
     id: 'mail',
     title: 'Письма без потерь',
     layers: [

@@ -88,7 +88,11 @@ export class Controls {
 
   /** Вызывать в начале update: после закрытия диалога сбрасывает залипшие клавиши. */
   sync(): void {
-    if (this.wasLocked && !uiLocked) this.scene.input.keyboard?.resetKeys();
+    if (this.wasLocked && !uiLocked) {
+      this.scene.input.keyboard?.resetKeys();
+      // клавиша, которой закрыли окно, не должна тут же открыть его снова
+      this.tapped.clear();
+    }
     this.wasLocked = uiLocked;
   }
 

@@ -6,13 +6,16 @@
   под понятными именами, сгруппированными по назначению.
 - Дорисовывает в палитре StarterVillage: банк, анимацию его двери, стойку банкира,
   шахматный клуб (фасад, столики с доской, фигура, табурет, доска на стене, шахматная дорожка),
+  кофейню (фасад, стойка, меню, полка, столик, глобус), костюмы баристы, гостьи и таксиста, облачко разговора,
   ворота арены, погашенный кадр фонаря и костра, мягкий ореол света,
   кадры покачивания травы, кустов и деревьев.
 Повторный запуск полностью пересобирает public/assets/.
 """
 from __future__ import annotations
 
+import colorsys
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -515,6 +518,364 @@ def checker_rug() -> Image.Image:
     return img
 
 
+# ---------------------------------------------------------------- кофейня
+
+TEAL_D = (28, 78, 82, 255)
+TEAL = (44, 116, 112, 255)
+TEAL_L = (84, 160, 146, 255)
+RED = (186, 58, 50, 255)
+RED_D = (140, 40, 42, 255)
+MILK = (250, 244, 226, 255)
+COFFEE = (74, 42, 30, 255)
+CHALK = (44, 54, 52, 255)
+CUP = [
+    ".XXXXXXX...",
+    "XCCCCCCCXX.",
+    "XWWWWWWWX.X",
+    "XWWWWWWWX.X",
+    "XWWWWWWSXX.",
+    ".XWWWWSX...",
+    "..XXXXX....",
+]
+
+
+def draw_cup(d: ImageDraw.ImageDraw, x0: int, y0: int) -> None:
+    """Чашка кофе 11×7: вывеска кофейни."""
+    colors = {"X": OUTLINE, "C": COFFEE, "W": MILK, "S": CREAM_D}
+    for y, row in enumerate(CUP):
+        for x, ch in enumerate(row):
+            if ch in colors:
+                d.point((x0 + x, y0 + y), fill=colors[ch])
+
+
+def awning(d: ImageDraw.ImageDraw, x0: int, x1: int, y: int) -> None:
+    """Полосатый навес с фестонами, 9 px высотой."""
+    d.rectangle((x0, y, x1, y + 6), fill=MILK, outline=OUTLINE)
+    for i, x in enumerate(range(x0 + 1, x1, 6)):
+        col, low = (RED, RED_D) if i % 2 == 0 else (MILK, CREAM_D)
+        e = min(x + 5, x1 - 1)
+        d.rectangle((x, y + 1, e, y + 5), fill=col)
+        d.line((x, y + 6, e, y + 6), fill=low)
+        d.line((x + 1, y + 7, e - 1, y + 7), fill=low)
+        d.line((x + 1, y + 8, e - 1, y + 8), fill=OUTLINE)
+        d.point((x, y + 7), fill=OUTLINE)
+        d.point((e, y + 7), fill=OUTLINE)
+
+
+def cafe() -> Image.Image:
+    """Кофейня 64×80: черепица, полосатый навес, витрины по бокам двери и вывеска-чашка."""
+    W, H = 64, 80
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((4, H - 8, W - 3, H - 3), fill=SHADOW)
+    # труба
+    d.rectangle((48, 6, 56, 22), fill=STONE_M, outline=OUTLINE)
+    d.rectangle((47, 5, 57, 9), fill=STONE_L, outline=OUTLINE)
+    for y in (13, 17):
+        d.line((49, y, 55, y), fill=STONE_D)
+    # крыша рядами, как у домов набора
+    d.rectangle((0, 14, W - 1, 38), fill=TEAL, outline=OUTLINE)
+    for k, y in enumerate(range(15, 38, 5)):
+        d.line((1, y, W - 2, y), fill=TEAL_L)
+        d.line((1, y + 4, W - 2, y + 4), fill=TEAL_D)
+        for x in range(4 + (k % 2) * 4, W - 2, 8):
+            d.line((x, y + 1, x, y + 3), fill=TEAL_D)
+    # стены в деревянном каркасе
+    d.rectangle((3, 38, W - 4, 66), fill=CREAM, outline=OUTLINE)
+    d.line((4, 39, W - 5, 39), fill=CREAM_D)
+    for x in (4, 20, 42, W - 6):
+        d.rectangle((x, 39, x + 1, 65), fill=WOOD_D)
+    # витрины: слева выпечка, справа банки с зерном
+    for x0 in (7, 46):
+        d.rectangle((x0, 48, x0 + 11, 60), fill=GLASS, outline=OUTLINE)
+        d.rectangle((x0 + 1, 49, x0 + 10, 51), fill=GLASS_L)
+        d.rectangle((x0 - 1, 61, x0 + 12, 62), fill=WOOD_L, outline=OUTLINE)
+    for x in (9, 13):
+        d.rectangle((x, 57, x + 2, 59), fill=GOLD)
+        d.line((x, 59, x + 2, 59), fill=GOLD_D)
+    for x in (48, 52):
+        d.rectangle((x, 54, x + 2, 59), fill=COFFEE)
+        d.line((x, 54, x + 2, 54), fill=STONE_XL)
+    # проём двери (сама дверь: общий анимированный спрайт)
+    d.rectangle((22, 45, 41, 68), fill=(30, 20, 26, 255), outline=OUTLINE)
+    # цоколь и ступень
+    d.rectangle((2, 66, W - 3, 73), fill=STONE_M, outline=OUTLINE)
+    d.line((3, 70, W - 4, 70), fill=STONE_D)
+    for i, x in enumerate(range(7, W - 6, 8)):
+        d.line((x, 67 if i % 2 else 71, x, 69 if i % 2 else 72), fill=STONE_D)
+    d.rectangle((22, 66, 41, 73), fill=(30, 20, 26, 255))
+    for step, (x0, x1) in enumerate(((21, 42), (19, 44))):
+        y0 = 71 + step * 3
+        d.rectangle((x0, y0, x1, y0 + 3), fill=STONE_XL if step == 0 else STONE_L, outline=OUTLINE)
+    awning(d, 1, W - 2, 37)
+    # круглая вывеска с чашкой над навесом
+    d.ellipse((21, 13, 42, 34), fill=GOLD, outline=OUTLINE)
+    d.ellipse((23, 15, 40, 32), fill=WOOD_D)
+    draw_cup(d, 26, 22)
+    for x in (28, 31, 34):
+        d.point((x, 19), fill=CREAM)
+        d.point((x + 1, 18), fill=CREAM)
+        d.point((x, 17), fill=CREAM_D)
+    return img
+
+
+def cafe_board() -> Image.Image:
+    """Меловая доска-раскладушка у входа 14×18."""
+    img = Image.new("RGBA", (14, 18), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((1, 14, 12, 17), fill=SHADOW)
+    d.rectangle((1, 0, 12, 14), fill=WOOD_L, outline=OUTLINE)
+    d.rectangle((3, 2, 10, 11), fill=CHALK)
+    d.line((4, 4, 8, 4), fill=MILK)
+    d.line((4, 6, 9, 6), fill=TEAL_L)
+    d.line((4, 8, 7, 8), fill=GOLD)
+    for x in (2, 11):
+        d.line((x, 14, x, 16), fill=OUTLINE)
+    return img
+
+
+def cafe_wall() -> Image.Image:
+    """Стена зала 224×48: светлая штукатурка, рейки снизу, окно в сад."""
+    W, H = 224, 48
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W - 1, H - 1), fill=(214, 186, 140, 255))
+    for x in range(0, W, 28):
+        d.line((x, 0, x, 30), fill=(202, 172, 126, 255))
+    d.rectangle((0, 0, W - 1, 3), fill=WOOD_D)
+    d.line((0, 4, W - 1, 4), fill=(168, 138, 98, 255))
+    d.rectangle((0, 31, W - 1, H - 1), fill=WOOD)
+    for x in range(0, W, 8):
+        d.line((x, 33, x, H - 2), fill=WOOD_D)
+        d.line((x + 1, 33, x + 1, H - 2), fill=WOOD_L)
+    d.rectangle((0, 30, W - 1, 32), fill=WOOD_L)
+    d.line((0, 30, W - 1, 30), fill=OUTLINE)
+    d.line((0, 33, W - 1, 33), fill=WOOD_D)
+    d.line((0, H - 1, W - 1, H - 1), fill=OUTLINE)
+    return img
+
+
+def cafe_window() -> Image.Image:
+    """Окно зала 34×24 с видом на деревню."""
+    img = Image.new("RGBA", (34, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 33, 21), fill=WOOD, outline=OUTLINE)
+    d.rectangle((2, 2, 31, 19), fill=(132, 186, 214, 255))
+    d.rectangle((2, 14, 31, 19), fill=(74, 132, 66, 255))
+    for x, r in ((8, 4), (22, 5), (29, 3)):
+        d.ellipse((x - r, 13 - r, x + r, 13 + r), fill=(54, 110, 58, 255))
+    d.line((4, 5, 9, 5), fill=MILK)
+    d.line((18, 4, 25, 4), fill=MILK)
+    d.rectangle((16, 2, 17, 19), fill=WOOD_D)
+    d.line((2, 10, 31, 10), fill=WOOD_D)
+    d.rectangle((0, 20, 33, 23), fill=WOOD_L, outline=OUTLINE)
+    return img
+
+
+def cafe_menu() -> Image.Image:
+    """Меловое меню над стойкой 44×26."""
+    img = Image.new("RGBA", (44, 26), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 43, 25), fill=WOOD, outline=OUTLINE)
+    d.rectangle((2, 2, 41, 23), fill=CHALK)
+    draw_cup(d, 5, 4)
+    for i, y in enumerate((5, 8, 14, 17, 20)):
+        x0 = 19 if y < 12 else 5
+        d.line((x0, y, 32 - (i * 5) % 7, y), fill=MILK if i % 2 == 0 else CREAM_D)
+        d.line((36, y, 39, y), fill=GOLD)
+    return img
+
+
+def cafe_shelf() -> Image.Image:
+    """Полка с банками зерна 46×24."""
+    img = Image.new("RGBA", (46, 24), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for y in (10, 22):
+        d.rectangle((0, y, 45, y + 1), fill=WOOD_L, outline=OUTLINE)
+    beans = [(74, 42, 30, 255), (122, 74, 44, 255), (150, 164, 96, 255), (98, 54, 36, 255), (176, 112, 60, 255)]
+    for i in range(5):
+        for y in (2, 14):
+            x = 2 + i * 9
+            c = beans[(i + (y > 5) * 2) % 5]
+            d.rectangle((x, y, x + 6, y + 7), fill=(196, 220, 226, 255), outline=OUTLINE)
+            d.rectangle((x + 1, y + 3, x + 5, y + 6), fill=c)
+            d.rectangle((x + 1, y, x + 5, y), fill=GOLD_D)
+    return img
+
+
+def cafe_counter() -> Image.Image:
+    """Стойка баристы 112×40: эспрессо-машина, мельница, чашки и витрина с выпечкой."""
+    W, H = 112, 40
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle((3, H - 5, W - 3, H - 1), fill=SHADOW)
+    # корпус
+    d.rectangle((2, 22, W - 3, H - 3), fill=WOOD, outline=OUTLINE)
+    for x in range(8, W - 10, 14):
+        d.rectangle((x, 26, x + 9, H - 6), fill=TEAL, outline=OUTLINE)
+        d.line((x + 1, 27, x + 8, 27), fill=TEAL_L)
+    d.rectangle((0, 16, W - 1, 22), fill=(196, 140, 86, 255), outline=OUTLINE)
+    d.line((1, 17, W - 2, 17), fill=(222, 172, 112, 255))
+    # эспрессо-машина
+    d.rectangle((8, 2, 33, 17), fill=STONE_L, outline=OUTLINE)
+    d.rectangle((9, 3, 32, 6), fill=RED)
+    d.line((9, 3, 32, 3), fill=(224, 106, 84, 255))
+    d.rectangle((11, 10, 30, 15), fill=(46, 40, 50, 255))
+    for x in (14, 24):
+        d.rectangle((x, 9, x + 3, 11), fill=STONE_D, outline=OUTLINE)
+        d.rectangle((x, 13, x + 3, 15), fill=MILK)
+        d.line((x, 13, x + 3, 13), fill=COFFEE)
+    d.point((29, 8), fill=GOLD)
+    # мельница
+    d.polygon([(38, 2), (47, 2), (45, 7), (40, 7)], fill=(196, 220, 226, 255), outline=OUTLINE)
+    d.rectangle((40, 4, 45, 6), fill=COFFEE)
+    d.rectangle((39, 8, 46, 17), fill=(58, 52, 62, 255), outline=OUTLINE)
+    d.point((43, 11), fill=GOLD)
+    # стопка чашек
+    for k in range(3):
+        d.rectangle((69, 13 - k * 3, 75, 15 - k * 3), fill=MILK, outline=OUTLINE)
+    # витрина с выпечкой
+    d.rectangle((78, 5, 105, 17), fill=(176, 206, 214, 255), outline=OUTLINE)
+    d.line((79, 6, 104, 6), fill=MILK)
+    d.line((79, 11, 104, 11), fill=WOOD_L)
+    for x in (81, 88, 95):
+        d.rectangle((x, 8, x + 4, 10), fill=GOLD)
+        d.line((x, 10, x + 4, 10), fill=GOLD_D)
+        d.rectangle((x + 2, 13, x + 6, 15), fill=(150, 84, 48, 255))
+        d.line((x + 2, 13, x + 6, 13), fill=MILK)
+    return img
+
+
+def cafe_table() -> Image.Image:
+    """Круглый столик 28×22 с двумя чашками."""
+    img = Image.new("RGBA", (28, 22), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 16, 23, 21), fill=SHADOW)
+    d.rectangle((12, 10, 15, 19), fill=WOOD_D, outline=OUTLINE)
+    d.rectangle((8, 18, 19, 19), fill=OUTLINE)
+    d.ellipse((1, 2, 26, 14), fill=WOOD, outline=OUTLINE)
+    d.ellipse((1, 0, 26, 12), fill=(196, 140, 86, 255), outline=OUTLINE)
+    d.arc((3, 2, 24, 10), 190, 300, fill=(222, 172, 112, 255))
+    for x in (6, 17):
+        d.rectangle((x, 4, x + 4, 7), fill=MILK, outline=OUTLINE)
+        d.line((x + 1, 5, x + 3, 5), fill=COFFEE)
+    return img
+
+
+# материки 32×12, карта замыкается по кругу
+CONTINENTS = [
+    "..####..........####.######.....",
+    ".#######.......############.....",
+    ".######.#......#############....",
+    "..####..........##.########.....",
+    "...###.........#####.####.#.....",
+    "....##........#######.##..#.....",
+    ".....###......#######.#...##....",
+    ".....####.......####......#.#...",
+    ".....####.......####.......##...",
+    ".....###........###.#.....####..",
+    ".....##.........##........###...",
+    ".....#....................#.....",
+]
+
+
+def globe() -> Image.Image:
+    """Глобус на подставке, 16 кадров 24×32: поворот на две клетки карты за кадр."""
+    frames = []
+    cx, cy, r = 11.5, 11.5, 9.6
+    sea, sea_d, sea_l = (52, 104, 158, 255), (34, 70, 118, 255), (92, 150, 196, 255)
+    land, land_d = (196, 152, 82, 255), (142, 102, 56, 255)
+    for k in range(16):
+        f = Image.new("RGBA", (24, 32), (0, 0, 0, 0))
+        d = ImageDraw.Draw(f)
+        d.ellipse((4, 27, 19, 31), fill=SHADOW)
+        d.rectangle((10, 21, 13, 28), fill=GOLD_D, outline=OUTLINE)
+        d.rectangle((6, 27, 17, 29), fill=WOOD, outline=OUTLINE)
+        d.arc((0, 0, 23, 23), 60, 260, fill=GOLD_D)
+        for y in range(24):
+            for x in range(24):
+                dx, dy = (x - cx) / r, (y - cy) / r
+                q = dx * dx + dy * dy
+                if q > 1.18:
+                    continue
+                if q > 1:
+                    f.putpixel((x, y), OUTLINE)
+                    continue
+                lat = math.asin(dy)
+                lon = math.asin(max(-1, min(1, dx / max(0.05, math.cos(lat)))))
+                row = min(11, int((lat / math.pi + 0.5) * 12))
+                col = int((lon / math.pi) * 16 + 32 + 8 + k * 2) % 32
+                on = CONTINENTS[row][col] == "#"
+                shade = dx * 0.6 + dy * 0.7
+                f.putpixel((x, y), (land_d if shade > 0.45 else land) if on else (sea_d if shade > 0.45 else sea_l if shade < -0.62 else sea))
+        frames.append(f)
+    return strip(frames)
+
+
+def steam() -> Image.Image:
+    """Пар над чашкой, 4 кадра 8×12."""
+    frames = []
+    for k in range(4):
+        f = Image.new("RGBA", (8, 12), (0, 0, 0, 0))
+        for i in range(9):
+            y = 11 - i
+            x = 3 + round(math.sin((i + k * 2) * math.pi / 4))
+            a = int(190 * (1 - i / 9))
+            f.putpixel((x, y), (255, 250, 238, a))
+            if i % 3 == k % 3:
+                f.putpixel((x + 1, y), (255, 250, 238, a // 2))
+        frames.append(f)
+    return strip(frames)
+
+
+def cafe_rug() -> Image.Image:
+    """Овальный ковёр зала 88×44."""
+    img = Image.new("RGBA", (88, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((0, 0, 87, 43), fill=TEAL_D, outline=OUTLINE)
+    d.ellipse((3, 2, 84, 41), fill=CREAM_D)
+    d.ellipse((5, 4, 82, 39), fill=TEAL)
+    d.ellipse((14, 9, 73, 34), outline=TEAL_L)
+    return img
+
+
+def talk_bubble() -> Image.Image:
+    """Облачко над жителем, с которым можно поговорить: 3 кадра 13×12."""
+    frames = []
+    for k in range(3):
+        f = Image.new("RGBA", (13, 12), (0, 0, 0, 0))
+        d = ImageDraw.Draw(f)
+        d.rectangle((1, 0, 11, 8), fill=OUTLINE)
+        d.rectangle((0, 1, 12, 7), fill=OUTLINE)
+        d.rectangle((1, 1, 11, 7), fill=MILK)
+        d.polygon([(4, 8), (8, 8), (6, 11)], fill=OUTLINE)
+        d.line((5, 8, 7, 8), fill=MILK)
+        d.point((6, 9), fill=MILK)
+        for i, x in enumerate((2, 6, 9)):
+            y = 3 if i == k else 4
+            d.rectangle((x, y, x + 1, y + 1), fill=RED if i == k else WOOD_D)
+        frames.append(f)
+    return strip(frames)
+
+
+def recolor(src: Path, rules: list[tuple[tuple[float, float, float], tuple[float, float, float]]]) -> Image.Image:
+    """Другой костюм на той же фигуре. Правило: (оттенок от, до, мин. насыщенность) -> (новый оттенок, ×насыщенность, ×яркость)."""
+    img = load(src)
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a < 255:
+                continue
+            h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            for (h0, h1, s0), (nh, ks, kv) in rules:
+                if h0 <= h * 360 < h1 and s_ >= s0 and v > 0.2:
+                    c = colorsys.hsv_to_rgb(nh / 360, min(1, s_ * ks), min(1, v * kv))
+                    px[x, y] = (*(round(q * 255) for q in c), a)
+                    break
+    return img
+
+
 def rows_sheet(paths: list[Path]) -> Image.Image:
     ims = [load(p) for p in paths]
     w = max(i.width for i in ims)
@@ -559,6 +920,11 @@ def main() -> None:
     copy(SV / "characters" / "blacksmith" / "blacksmith_sheet.png", "characters/coach.png", 24, 32)
     copy(SV / "characters" / "farmer" / "farmer_sheet.png", "characters/farmer.png", 24, 32)
     copy(SV / "characters" / "child" / "child_sheet.png", "characters/child.png", 24, 32)
+    # перекрашенные костюмы: бариста, посетительница кофейни, таксист
+    ch = SV / "characters"
+    save(recolor(ch / "villager" / "villager_sheet.png", [((260, 330, 0.25), (165, 0.95, 0.8)), ((19, 34, 0.6), (18, 0.75, 0.5))]), "characters/barista.png", 24, 32)
+    save(recolor(ch / "villager" / "villager_sheet.png", [((260, 330, 0.25), (215, 1.0, 0.95)), ((19, 34, 0.6), (260, 0.35, 0.36))]), "characters/guest.png", 24, 32)
+    save(recolor(ch / "child" / "child_sheet.png", [((0, 16, 0.58), (43, 1.05, 1.1)), ((345, 361, 0.55), (43, 1.05, 1.1)), ((30, 40, 0.65), (22, 0.7, 0.45))]), "characters/driver.png", 24, 32)
     a = SV / "animals"
     save(rows_sheet([a / "cat_idle_left.png", a / "cat_idle_right.png", a / "cat_walk_left.png", a / "cat_walk_right.png"]), "characters/cat.png", 16, 16)
     save(rows_sheet([a / "chicken_idle_left.png", a / "chicken_idle_right.png", a / "chicken_walk_left.png", a / "chicken_walk_right.png"]), "characters/chicken.png", 16, 16)
@@ -586,6 +952,19 @@ def main() -> None:
     save(stool(), "props/stool.png")
     save(wall_board(), "props/wall-board.png")
     save(checker_rug(), "props/checker-rug.png")
+
+    save(cafe(), "buildings/cafe.png")
+    save(cafe_board(), "props/cafe-board.png")
+    save(cafe_wall(), "props/cafe-wall.png")
+    save(cafe_window(), "props/cafe-window.png")
+    save(cafe_menu(), "props/cafe-menu.png")
+    save(cafe_shelf(), "props/cafe-shelf.png")
+    save(cafe_counter(), "props/cafe-counter.png")
+    save(cafe_table(), "props/cafe-table.png")
+    save(cafe_rug(), "props/cafe-rug.png")
+    save(globe(), "props/globe.png", 24, 32)
+    save(steam(), "fx/steam.png", 8, 12)
+    save(talk_bubble(), "fx/talk.png", 13, 12)
 
     # Природа: качающиеся растения — листы по 4 кадра
     n = SV / "nature"

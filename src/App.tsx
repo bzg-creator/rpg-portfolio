@@ -135,7 +135,7 @@ export function App() {
           onDone={onPortalDone}
         />
       )}
-      <CaseDialog projectId={route.caseId} onClose={() => backOr({ view: route.view })} />
+      <CaseDialog projectId={route.caseId} night={!playing} onClose={() => backOr({ view: route.view })} />
     </>
   );
 }

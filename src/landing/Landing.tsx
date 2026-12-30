@@ -3,6 +3,7 @@ import { PROJECTS } from '../data/projects';
 import { displayName, displayRole, FALLBACK, PROFILE } from '../data/profile';
 import { hashFor, navigate } from '../site/router';
 import { Schemes } from '../schemes/SchemesSection';
+import { ProjectPicture } from '../ui/ProjectPicture';
 import { VillageMap } from './VillageMap';
 import { WorkResults } from './WorkResults';
 import { liteDefault, saveLitePref, StaticDesk, type EnterRequest, type LiteView } from './StaticDesk';
@@ -12,6 +13,8 @@ const ChessLesson = lazy(() => import('../chess/ChessLesson'));
 
 const chess = PROJECTS.find((p) => p.id === 'chess')!;
 const coffee = PROJECTS.find((p) => p.id === 'coffee')!;
+/** Рабочие проекты стоят первыми, рядом и на равных. */
+const duo = PROJECTS.filter((p) => p.id === 'fintech' || p.id === 'taxi');
 
 /** Ракурс стола переживает уход в деревню: вернувшись, посетитель снова сидит перед экраном. */
 let lastView: 'back' | 'front' = 'back';
@@ -189,7 +192,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
 
           {/* за столом: одна подсказка вместо заголовка */}
           <div className="hero__front" inert={!atScreen}>
-            <p className="hero__note">За экраном целая деревня. Загляните в банк, мастерскую или шахматный клуб.</p>
+            <p className="hero__note">За экраном целая деревня. Загляните в банк, кофейню или шахматный клуб и поговорите с жителями.</p>
             <button
               type="button"
               className="desk-btn hero__back"
@@ -226,6 +229,20 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
         <section id="projects" className="section" tabIndex={-1} aria-labelledby="projects-title">
           <h2 id="projects-title" className="section__title">Проекты</h2>
 
+          <div className="duo">
+            {duo.map((p) => (
+              <article key={p.id} className="duo__item">
+                <ProjectPicture project={p} plain />
+                <h3 className="project-title">
+                  <a href={hashFor({ view: 'landing', caseId: p.id })} onClick={(e) => openCase(p.id, e)}>{p.title}</a>
+                </h3>
+                <p className="project-text">{p.tagline}</p>
+                {p.stack && <p className="project-stack">{p.stack.join(', ')}</p>}
+                <span className="duo__more" aria-hidden="true">Подробнее</span>
+              </article>
+            ))}
+          </div>
+
           <article className="chess-project">
             <header className="chess-project__head">
               <h3 className="project-title">
@@ -244,12 +261,6 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
               )}
             </div>
           </article>
-
-          <VillageMap onOpenCase={openCase}>
-            <button type="button" className="l-btn l-btn--ghost" onClick={() => onEnter({ kind: 'quick' })} onPointerEnter={lite ? undefined : onPrewarm}>
-              Прогуляться по деревне
-            </button>
-          </VillageMap>
 
           <article className="coffee-project">
             <img src={coffee.screenshot!.src} alt={coffee.screenshot!.alt} loading="lazy" />
@@ -271,6 +282,12 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
               </a>
             </div>
           </article>
+
+          <VillageMap onOpenCase={openCase}>
+            <button type="button" className="l-btn l-btn--ghost" onClick={() => onEnter({ kind: 'quick' })} onPointerEnter={lite ? undefined : onPrewarm}>
+              Прогуляться по деревне
+            </button>
+          </VillageMap>
         </section>
 
         <section id="schemes" className="section" tabIndex={-1} aria-labelledby="schemes-title">
@@ -283,19 +300,21 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
             <h2 id="experience-title" className="section__title">Опыт</h2>
             <WorkResults />
             <ol className="jobs">
-              {PROFILE.experience.map((j, index) => (
+              {PROFILE.experience.map((j) => (
                 <li key={j.company} className="job">
                   <div className="job__head">
                     <h3 className="job__role">{j.role}</h3>
                     <p className="job__company">{j.company}, {j.place}</p>
                     <p className="job__period">{j.period}</p>
                   </div>
-                  <details open={index === 0}>
-                    <summary>Что делал в {j.company}</summary>
-                    <ul className="job__points">
-                      {j.points.map((pt) => <li key={pt}>{pt}</li>)}
-                    </ul>
-                  </details>
+                  <ul className="job__points">
+                    {j.points.map((pt) => (
+                      <li key={pt.text}>
+                        {pt.title && <h4>{pt.title}</h4>}
+                        <p>{pt.text}</p>
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ol>

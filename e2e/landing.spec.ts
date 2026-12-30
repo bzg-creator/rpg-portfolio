@@ -216,7 +216,7 @@ test.describe('Лендинг: стол → дисплей → деревня', 
 test.describe('Кейс: два пути и прямая ссылка', () => {
   test('карточка на лендинге и банкир в игре показывают одно и то же; «Назад» закрывает кейс', async ({ page, errors }) => {
     await openLanding(page);
-    await page.getByRole('link', { name: /FinTech Expense Analyser/ }).click();
+    await page.getByRole('link', { name: /FinTech Expense Analyser/ }).first().click();
     await expect(page).toHaveURL(/#\/case\/fintech$/);
     const dialog = page.locator('dialog.case-dialog');
     await expect(dialog).toBeVisible();
@@ -240,6 +240,7 @@ test.describe('Кейс: два пути и прямая ссылка', () => {
     await page.keyboard.down('e');
     await page.waitForTimeout(150);
     await page.keyboard.up('e');
+    await page.getByTestId('talk').getByRole('button', { name: 'Показать проект' }).click();
     await expect(page).toHaveURL(/#\/play\/case\/fintech$/);
     await expect(dialog).toBeVisible();
     expect(await caseText(page)).toBe(fromLanding);

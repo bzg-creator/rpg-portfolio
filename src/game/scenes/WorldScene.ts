@@ -5,6 +5,7 @@ import { Player } from '../Player';
 import { DEPTH, Lighting } from '../Lighting';
 import { Npcs } from '../Npcs';
 import { cycleForcedPhase, setForcedPhase, type Phase } from '../DayNight';
+import { TALK_NAMES } from '../../data/talks';
 import { TILE, type Label, type MapDef, type Rect, type Trigger } from '../world/MapDef';
 
 export interface WorldSceneData {
@@ -27,6 +28,9 @@ const LABEL_TONES: Record<Label['tone'], { bg: number; border: number; text: str
   wood: { bg: 0x3b2416, border: 0xc98b4f, text: '#f6e7c8' },
 };
 
+/** С кем уже поговорили за этот визит. */
+const talked = new Set<string>();
+
 /** Общая логика локаций: карта, герой, камера, свет, подсказки и двери. */
 export abstract class WorldScene extends Phaser.Scene {
   protected def!: MapDef;
@@ -43,6 +47,7 @@ export abstract class WorldScene extends Phaser.Scene {
   private activeTrigger: Trigger | null = null;
   private cleanups: Array<() => void> = [];
   private npcs?: Npcs;
+  private bubbles: Array<{ sprite: Phaser.GameObjects.Sprite; over: Phaser.GameObjects.Sprite; talk: string }> = [];
   private waterTiles: Array<{ tile: Phaser.Tilemaps.Tile; base: number }> = [];
 
   protected abstract buildMap(): MapDef;
@@ -61,6 +66,7 @@ export abstract class WorldScene extends Phaser.Scene {
     this.cleanups = [];
     this.objectsById = new Map();
     this.waterTiles = [];
+    this.bubbles = [];
   }
 
   create(): void {
@@ -75,10 +81,13 @@ export abstract class WorldScene extends Phaser.Scene {
     // в снимке для экрана ноутбука жителей нет — их рисует screen.ts поверх, с анимацией
     this.npcs = SHOT_MODE ? undefined : new Npcs(this, this.def.npcs, this.solids);
 
+    this.npcs?.talkers().forEach(({ sprite, talk }) => this.addTalkBubble(sprite, talk));
+    this.listen(EventBus.on('ui:talk-end', () => this.npcs?.release()));
+
     const spawn = this.def.spawns[this.spawnName] ?? Object.values(this.def.spawns)[0] ?? { x: 64, y: 64 };
     this.player = new Player(this, spawn.x, spawn.y);
     if (SHOT_MODE) this.player.setVisible(false);
-    if (this.spawnName === 'bank' || this.spawnName === 'club' || this.spawnName === 'arena') this.player.facing = 'down';
+    if (this.spawnName === 'bank' || this.spawnName === 'club' || this.spawnName === 'cafe' || this.spawnName === 'arena') this.player.facing = 'down';
     this.physics.add.collider(this.player, this.collisionLayer);
     this.physics.add.collider(this.player, this.solids);
     this.controls = new Controls(this);
@@ -145,6 +154,25 @@ export abstract class WorldScene extends Phaser.Scene {
 
   get isTransitioning(): boolean {
     return this.transitioning;
+  }
+
+  /** Облачко над жителем. Гаснет, когда с ним уже поговорили. */
+  protected addTalkBubble(over: Phaser.GameObjects.Sprite, talk: string): void {
+    const sprite = this.add.sprite(over.x, over.y - 30, 'fx/talk', 0).setOrigin(0.5, 1).setDepth(DEPTH.label - 1).play('talk');
+    this.bubbles.push({ sprite, over, talk });
+  }
+
+  private updateBubbles(): void {
+    for (const b of this.bubbles) {
+      b.sprite.setPosition(Math.round(b.over.x), Math.round(b.over.y - 29)).setAlpha(talked.has(b.talk) ? 0 : 1);
+    }
+  }
+
+  private startTalk(talkId: string): void {
+    this.player.halt();
+    this.npcs?.hold(talkId, this.player.feet.x, this.player.feet.y);
+    talked.add(talkId);
+    EventBus.emit('ui:talk', { talkId });
   }
 
   /** Подписка на EventBus, которая снимается при выключении сцены. */
@@ -236,8 +264,9 @@ export abstract class WorldScene extends Phaser.Scene {
     const tone = LABEL_TONES[l.tone];
     const text = this.add
       .text(l.x, l.y, l.text, { fontFamily: '"Press Start 2P", monospace', fontSize: '8px', color: tone.text })
-      .setOrigin(0.5)
       .setDepth(DEPTH.label + 1);
+    // по целым пикселям: при нечётной ширине центр попадал на полпикселя, и буквы мылились
+    text.setPosition(Math.round(l.x - text.width / 2), Math.round(l.y - text.height / 2));
     const w = Math.ceil(text.width) + 10;
     const h = 13;
     this.add.rectangle(l.x, l.y + 2, w + 2, h + 2, 0x000000, 0.35).setDepth(DEPTH.label);
@@ -249,6 +278,7 @@ export abstract class WorldScene extends Phaser.Scene {
     this.controls.sync();
     this.lighting.update(time);
     this.npcs?.update(time, delta);
+    this.updateBubbles();
     if (this.transitioning) {
       this.player.syncDepth();
       return;
@@ -267,7 +297,7 @@ export abstract class WorldScene extends Phaser.Scene {
   private updateTriggers(time: number): void {
     const f = this.player.feet;
     const within = (r: Rect) => f.x >= r.x && f.x < r.x + r.w && f.y >= r.y && f.y < r.y + r.h;
-    const found = this.def.triggers.find((t) => within(t.zone)) ?? null;
+    const found = this.def.triggers.find((t) => within(t.zone)) ?? this.personTrigger();
 
     if (found !== this.activeTrigger) {
       this.activeTrigger = found;
@@ -282,6 +312,22 @@ export abstract class WorldScene extends Phaser.Scene {
     if (this.controls.interact(this.spaceInteracts) && (found.action.type !== 'door' || time > this.graceUntil)) this.activate(found);
   }
 
+  /** Житель рядом: подсказка появляется там, где он сейчас стоит. */
+  private personTrigger(): Trigger | null {
+    const f = this.player.feet;
+    const talkId = this.npcs?.near(f.x, f.y);
+    if (!talkId) return null;
+    // тот же объект, пока рядом тот же житель: подсказка не мигает
+    if (this.activeTrigger?.id === `talk-${talkId}`) return this.activeTrigger;
+    return {
+      id: `talk-${talkId}`,
+      zone: { x: 0, y: 0, w: 0, h: 0 },
+      prompt: TALK_NAMES[talkId] ?? 'Житель',
+      actionLabel: 'Поговорить',
+      action: { type: 'talk', talkId },
+    };
+  }
+
   protected activate(trigger: Trigger): void {
     const a = trigger.action;
     switch (a.type) {
@@ -292,6 +338,9 @@ export abstract class WorldScene extends Phaser.Scene {
         this.player.halt();
         this.onOpenProjects();
         EventBus.emit('ui:open-projects', a.buildingId ? { buildingId: a.buildingId } : {});
+        break;
+      case 'talk':
+        this.startTalk(a.talkId);
         break;
       case 'info':
         EventBus.emit('game:prompt', { text: a.message, action: trigger.actionLabel });

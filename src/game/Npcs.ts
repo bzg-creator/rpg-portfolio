@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import type { Dir } from './assets';
 import type { NpcDef } from './world/MapDef';
 
-const isHuman = (kind: NpcDef['kind']) => kind === 'villager' || kind === 'elder' || kind === 'banker' || kind === 'coach' || kind === 'farmer';
+const ANIMALS: ReadonlySet<NpcDef['kind']> = new Set(['cat', 'chicken', 'butterfly']);
+const isHuman = (kind: NpcDef['kind']) => !ANIMALS.has(kind);
+/** С какого расстояния (до ног героя) можно заговорить. */
+const TALK_REACH = 26;
 
 interface Walker {
   def: NpcDef;
@@ -11,6 +14,8 @@ interface Walker {
   waitUntil: number;
   leg: number;
   speed: number;
+  /** Разговаривает: стоит лицом к герою. */
+  held?: boolean;
 }
 
 /** Жители и животные: прогулки по маршруту, блуждание, порхание бабочек. */
@@ -39,6 +44,38 @@ export class Npcs {
     }
   }
 
+  /** Ближайший житель, с которым можно заговорить. */
+  near(x: number, y: number): string | null {
+    let best: string | null = null;
+    let min = TALK_REACH;
+    for (const { def, sprite } of this.walkers) {
+      const d = Math.hypot(sprite.x - x, sprite.y - y);
+      if (def.talk && d < min) [best, min] = [def.talk, d];
+    }
+    return best;
+  }
+
+  /** Все, у кого есть разговор: над ними висит облачко. */
+  talkers(): Array<{ sprite: Phaser.GameObjects.Sprite; talk: string }> {
+    return this.walkers.flatMap(({ def, sprite }) => (def.talk ? [{ sprite, talk: def.talk }] : []));
+  }
+
+  /** Житель останавливается и поворачивается к герою. */
+  hold(talk: string, x: number, y: number): void {
+    const w = this.walkers.find((n) => n.def.talk === talk);
+    if (!w) return;
+    w.held = true;
+    w.sprite.play(`${w.def.kind}-idle-${facingOf(x - w.sprite.x, y - w.sprite.y, w.def.kind)}`, true);
+  }
+
+  release(): void {
+    for (const w of this.walkers) {
+      if (!w.held) continue;
+      w.held = false;
+      if (!w.def.path && !w.def.wander) w.sprite.play(`${w.def.kind}-idle-${w.def.facing ?? 'down'}`, true);
+    }
+  }
+
   private butterfly(def: NpcDef): void {
     const s = this.scene.add.sprite(def.x, def.y, 'characters/butterflies').setDepth(def.y + 60);
     s.play(`butterfly-${def.variant ?? 'blue'}`);
@@ -59,7 +96,7 @@ export class Npcs {
   update(time: number, dt: number): void {
     for (const w of this.walkers) {
       const { def, sprite } = w;
-      if (!def.path && !def.wander) continue;
+      if (w.held || (!def.path && !def.wander)) continue;
       if (!w.target) {
         if (time < w.waitUntil) continue;
         w.target = this.nextTarget(w);

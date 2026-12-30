@@ -61,6 +61,8 @@ export interface ObjDef {
 export type TriggerAction =
   | { type: 'door'; target: SceneKey; spawn: string; door?: string; arriveDoor?: string }
   | { type: 'projects'; buildingId?: string }
+  /** Разговор: id из src/data/talks.ts. Если житель с таким talk есть на карте, он повернётся к герою. */
+  | { type: 'talk'; talkId: string }
   | { type: 'info'; message: string };
 
 export interface Trigger {
@@ -76,7 +78,7 @@ export interface Trigger {
 
 export interface Label { text: string; x: number; y: number; tone: 'gold' | 'stone' | 'wood' }
 
-export type NpcKind = 'villager' | 'elder' | 'banker' | 'coach' | 'farmer' | 'cat' | 'chicken' | 'butterfly';
+export type NpcKind = 'villager' | 'elder' | 'banker' | 'coach' | 'farmer' | 'child' | 'barista' | 'guest' | 'driver' | 'cat' | 'chicken' | 'butterfly';
 
 export interface NpcDef {
   kind: NpcKind;
@@ -88,6 +90,8 @@ export interface NpcDef {
   /** Случайное блуждание в радиусе (для животных). */
   wander?: number;
   variant?: 'blue' | 'pink';
+  /** С жителем можно поговорить: id разговора. */
+  talk?: string;
 }
 
 export interface MapDef {

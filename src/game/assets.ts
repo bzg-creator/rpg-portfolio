@@ -42,7 +42,7 @@ export function createAnimations(scene: Phaser.Scene): void {
     addAnim(scene, `hero-attack-${d}`, 'characters/hero', range((row + 2) * CHAR_COLS, 4), 14, 0);
   });
   // Жители: 2 ряда на направление — ожидание (4), ходьба (6)
-  for (const who of ['banker', 'villager', 'elder', 'coach', 'farmer', 'child']) {
+  for (const who of ['banker', 'villager', 'elder', 'coach', 'farmer', 'child', 'barista', 'guest', 'driver']) {
     DIRS.forEach((d, i) => {
       addAnim(scene, `${who}-idle-${d}`, `characters/${who}`, range(i * 2 * CHAR_COLS, 4), 5);
       addAnim(scene, `${who}-walk-${d}`, `characters/${who}`, range((i * 2 + 1) * CHAR_COLS, 6), 9);
@@ -74,6 +74,9 @@ export function createAnimations(scene: Phaser.Scene): void {
   addAnim(scene, 'campfire-lit', 'fx/campfire', [1, 2, 3, 4, 5, 6], 10);
   addAnim(scene, 'torch-lit', 'fx/wall-torch', [1, 2, 3], 8);
   addAnim(scene, 'chimney-smoke', 'fx/chimney-smoke', range(0, 8), 8);
+  addAnim(scene, 'steam', 'fx/steam', range(0, 4), 5);
+  addAnim(scene, 'talk', 'fx/talk', range(0, 3), 4);
+  addAnim(scene, 'globe-spin', 'props/globe', range(0, 16), 5);
   addAnim(scene, 'bank-door-open', 'buildings/bank-door', [0, 1, 2, 3], 16, 0);
   addAnim(scene, 'bank-door-close', 'buildings/bank-door', [3, 2, 1, 0], 14, 0);
   addAnim(scene, 'chest-open', 'props/chest-open', [0, 1, 2, 3], 10, 0);

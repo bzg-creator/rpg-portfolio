@@ -2,15 +2,15 @@ import Phaser from 'phaser';
 import type { Phase } from './DayNight';
 
 /** Ключи сцен Phaser. */
-export type SceneKey = 'Village' | 'Bank' | 'Club' | 'Arena';
+export type SceneKey = 'Village' | 'Bank' | 'Club' | 'Cafe' | 'Arena';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 export type VirtualAction = 'interact' | 'attack';
 
 /**
  * Карта событий между Phaser и React.
- * Phaser → React: game:*, arena:hud, arena:result, ui:open-projects.
- * React → Phaser: ui:dialog, input:*, arena:retry, arena:leave.
+ * Phaser → React: game:*, arena:hud, arena:result, ui:open-projects, ui:talk.
+ * React → Phaser: ui:dialog, ui:talk-end, input:*, arena:retry, arena:leave.
  */
 export interface EventsMap {
   /** Сцена готова: название локации для HUD. */
@@ -23,6 +23,10 @@ export interface EventsMap {
   'ui:cycle-time': undefined;
   /** Открыть карточку проектов (из здания — с его id). */
   'ui:open-projects': { buildingId?: string };
+  /** Начать разговор с жителем (src/data/talks.ts). */
+  'ui:talk': { talkId: string };
+  /** Разговор закончен: житель возвращается к своим делам. */
+  'ui:talk-end': undefined;
   /** React сообщает, открыт ли модальный слой (блокирует ввод в игре). */
   'ui:dialog': { open: boolean };
   /** Вход через ноутбук: вернуть героя на площадь (кадр совпадёт с экраном ноутбука). */

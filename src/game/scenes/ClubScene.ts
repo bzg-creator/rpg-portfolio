@@ -55,6 +55,7 @@ export class ClubScene extends WorldScene {
       sprite.play({ key: `${p.kind}-idle-${p.facing}`, startFrame: Math.floor(Math.random() * 3) });
       return { sprite, kind: p.kind, facing: p.facing, x: sprite.x };
     });
+    this.addTalkBubble(this.seated[1]!.sprite, 'players');
     // по одной фигуре каждого цвета, которой игроки ходят туда и обратно
     this.pieces = [0, 1].map((side) => {
       const first = MOVES.find((m) => m.side === side)!;

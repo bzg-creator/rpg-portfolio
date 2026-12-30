@@ -1,0 +1,67 @@
+/* Разговор с жителем: деревянная рамка внизу экрана, портрет выглядывает слева. */
+.talk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(24px + var(--safe-b));
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  width: min(760px, calc(100vw - 32px));
+  background: var(--parchment);
+  color: var(--text);
+  box-shadow: var(--frame);
+  translate: -50% 0;
+  animation: talk-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes talk-in {
+  from { translate: -50% 12px; opacity: 0; }
+}
+.talk__face {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  overflow: hidden;
+  border-right: 3px solid var(--ink);
+  background: linear-gradient(#8fb7a0 calc(100% - 56px), #6d8f5a 0);
+}
+/* первый кадр листа 6×8 (24×32), увеличенный в четыре раза */
+.talk__face i {
+  width: 96px;
+  height: 124px;
+  background-size: 576px 1024px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.talk__body { padding: 16px 20px 16px; }
+.talk__name { margin: 0 0 8px; color: var(--roof-text); font: 400 0.72rem/1.4 var(--pixel); }
+.talk__text { margin: 0; font-size: 1.08rem; line-height: 1.5; text-wrap: pretty; cursor: default; }
+.talk__rest { opacity: 0; }
+.talk__replies { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 12px 0 0 -12px; padding: 0; list-style: none; }
+.talk__replies button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 600 1rem/1.25 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.talk__replies button:hover { color: var(--roof-text); }
+/* выбранный ответ заметен и без синего кольца: заливка и контур в цветах рамки */
+.talk__replies button:focus {
+  outline: 2px solid var(--wood);
+  outline-offset: -2px;
+  background: var(--gold-hi);
+  color: var(--ink);
+  box-shadow: none !important;
+}
+@media (max-width: 560px) {
+  .talk { grid-template-columns: 76px minmax(0, 1fr); bottom: calc(16px + var(--safe-b)); width: calc(100vw - 24px); }
+  .talk__face { align-items: start; padding-top: 12px; background: linear-gradient(#8fb7a0 80px, #6d8f5a 0); }
+  .talk__face i { width: 72px; height: 93px; background-size: 432px 768px; }
+  .talk__body { padding: 12px 12px 8px; }
+  .talk__text { font-size: 1rem; }
+  .talk__replies { display: grid; gap: 0; margin-top: 8px; }
+  .talk__replies button { width: 100%; }
+}

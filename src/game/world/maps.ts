@@ -123,6 +123,9 @@ function scatter(b: MapBuilder, density = 1): void {
 /** Дверь шахматного клуба на площади (основание фасада): сюда же герой выходит из клуба. */
 export const CLUB_DOOR = { x: 472, y: 176 };
 
+/** Дверь кофейни (основание фасада). */
+export const CAFE_DOOR = { x: 408, y: 178 };
+
 export function buildVillage(): MapDef {
   const b = new MapBuilder(40, 30);
 
@@ -131,6 +134,7 @@ export function buildVillage(): MapDef {
   b.paint('path', 14, 13, 25, 18); // площадь
   b.paint('path', 26, 15, 33, 16); // дорога на восток
   b.paint('path', 28, 11, 30, 14); // к шахматному клубу
+  b.paint('path', 24, 11, 26, 12); // к кофейне
   b.paint('path', 33, 0, 34, 14); // к воротам арены и дальше в лес
   b.paint('path', 8, 15, 13, 16).paint('path', 8, 12, 9, 14); // к мастерской
   b.paint('path', 12, 19, 13, 22).paint('path', 6, 21, 11, 22); // к библиотеке
@@ -161,7 +165,7 @@ export function buildVillage(): MapDef {
   b.labels.push({ text: 'БАНК', x: BX, y: BY - 96, tone: 'gold' });
   b.add(lamp(BX - 40, BY + 4), lamp(BX + 40, BY + 4));
   b.add(plant('bush-flowers-yellow', BX - 58, BY - 2, true), plant('bush-flowers-pink', BX + 58, BY - 2, true));
-  b.add(tree(BX - 78, BY - 26, 'round-blossom'), tree(BX + 80, BY - 26, 'round-blossom'));
+  b.add(tree(BX - 78, BY - 26, 'round-blossom'));
   b.triggers.push({
     id: 'bank-door',
     zone: { x: BX - 24, y: BY - 32, w: 48, h: 44 },
@@ -185,7 +189,7 @@ export function buildVillage(): MapDef {
   b.add({ key: 'buildings/market-stall', x: 392, y: 300, body: { w: 44, h: 12 } });
   b.add(prop('barrel-apples', 362, 300, { w: 12, h: 6 }), prop('crate', 422, 300, { w: 14, h: 6 }));
   b.add(prop('bench', 288, 300, { w: 28, h: 6 }));
-  b.add(lamp(226, 214), lamp(414, 214), lamp(226, 302), lamp(414, 256));
+  b.add(lamp(226, 214), lamp(226, 302), lamp(432, 236));
 
   // ---- Мастерская (запад) — место для следующего проекта
   house(b, 'workshop', 136, 192, 52, 62, { windows: [[17, -18]], chimney: [16, -58] });
@@ -211,8 +215,33 @@ export function buildVillage(): MapDef {
   });
   b.add(prop('flower-pot-red', 154, 356, { w: 8, h: 4 }));
 
-  // ---- Жилые дома (северо-восток)
-  house(b, 'house-red', 400, 172, 52, 62, { windows: [[-13, -18], [17, -18]], chimney: [-16, -58] });
+  // ---- Кофейня: между банком и шахматным клубом, видна с площади
+  const FX = CAFE_DOOR.x;
+  const FY = CAFE_DOOR.y;
+  const cafe = getBuilding('cafe');
+  b.add(
+    { key: 'buildings/cafe', x: FX, y: FY, id: 'cafe' },
+    // стены по бокам двери и над ней; ступени и проём проходимы
+    hidden(FX, FY, { body: { w: 19, h: 28, dx: -20, dy: -7 } }),
+    hidden(FX, FY, { body: { w: 19, h: 28, dx: 20, dy: -7 } }),
+    hidden(FX, FY, { body: { w: 21, h: 14, dy: -28 } }),
+    { key: 'buildings/bank-door', x: FX, y: FY - 9, id: 'cafe-door', frame: 0, depthBias: 9.5 },
+    hidden(FX, FY, { light: windowLight(-19, -25) }),
+    hidden(FX, FY, { light: windowLight(20, -25) }),
+    hidden(FX, FY, { light: { dx: 0, dy: -34, radius: 30, color: WARM, kind: 'lamp' } }),
+    smoke(FX + 20, FY - 72, FY),
+  );
+  b.labels.push({ text: 'КОФЕЙНЯ', x: FX, y: FY - 78, tone: 'gold' });
+  b.add(prop('cafe-board', FX - 26, FY + 12, { w: 12, h: 5 }), prop('flower-pot-red', FX + 24, FY + 8, { w: 8, h: 4 }));
+  b.triggers.push({
+    id: 'cafe-door',
+    zone: { x: FX - 20, y: FY - 24, w: 40, h: 40 },
+    enter: { x: FX - 8, y: FY - 24, w: 16, h: 10 },
+    prompt: `${cafe?.name ?? 'Кофейня'}: ${cafe?.blurb ?? 'проект'}`,
+    actionLabel: 'Войти',
+    action: { type: 'door', target: 'Cafe', spawn: 'entrance', door: 'cafe-door' },
+  });
+  b.spawns.cafe = { x: FX, y: FY + 8 };
 
   // ---- Шахматный клуб (северо-восток): дорожка от восточной дороги прямо к двери
   const CX = CLUB_DOOR.x;
@@ -230,7 +259,7 @@ export function buildVillage(): MapDef {
     hidden(CX, CY, { light: { dx: -12, dy: -36, radius: 16, color: WARM, kind: 'lamp' } }),
     hidden(CX, CY, { light: { dx: 12, dy: -36, radius: 16, color: WARM, kind: 'lamp' } }),
   );
-  b.labels.push({ text: 'ШАХМАТНЫЙ КЛУБ', x: CX, y: CY - 94, tone: 'wood' });
+  b.labels.push({ text: 'ШАХМАТЫ', x: CX, y: CY - 94, tone: 'wood' });
   b.add(lamp(CX - 30, CY + 12), lamp(CX + 30, CY + 12));
   b.triggers.push({
     id: 'club-door',
@@ -291,15 +320,16 @@ export function buildVillage(): MapDef {
     b.add({ key: 'nature/tall-grass-b', x, y, sway: true });
   }
   b.add(tree(604, 330, 'apple'), tree(80, 250, 'oak-large'), tree(56, 320, 'oak'), tree(212, 112, 'oak'), tree(452, 96, 'pine'),
-    tree(236, 432, 'round-autumn'), tree(462, 276, 'oak'), tree(176, 270, 'pine'), tree(384, 98, 'oak'), tree(612, 222, 'pine-large'));
+    tree(236, 432, 'round-autumn'), tree(462, 276, 'oak'), tree(176, 270, 'pine'), tree(388, 72, 'oak'), tree(612, 222, 'pine-large'));
   b.add({ key: 'nature/rock-large', x: 600, y: 276, body: { w: 18, h: 6 } }, { key: 'nature/stump', x: 64, y: 404, body: { w: 14, h: 5 } });
 
 
   // ---- Жители и животные
   b.npcs.push(
-    { kind: 'farmer', x: 446, y: 318, facing: 'down' },
-    { kind: 'elder', x: 344, y: 240, facing: 'down' },
-    { kind: 'villager', x: 248, y: 282, path: [{ x: 248, y: 282 }, { x: 352, y: 282 }] },
+    { kind: 'farmer', x: 446, y: 318, facing: 'down', talk: 'farmer' },
+    { kind: 'elder', x: 344, y: 240, facing: 'down', talk: 'elder' },
+    { kind: 'villager', x: 248, y: 282, path: [{ x: 248, y: 282 }, { x: 352, y: 282 }], talk: 'villager' },
+    { kind: 'driver', x: 168, y: 214, facing: 'down', talk: 'driver' },
     { kind: 'cat', x: 284, y: 256, wander: 24 },
     { kind: 'chicken', x: 470, y: 384, wander: 26 },
     { kind: 'chicken', x: 520, y: 392, wander: 26 },
@@ -332,7 +362,7 @@ export function buildBank(): MapDef {
   b.add({ key: 'props/rug', x: 128, y: 184, flat: true });
   b.add({ key: 'props/counter', x: 128, y: 108, body: { w: 80, h: 10 } });
   b.add({ key: 'props/chest-open', x: 128, y: 62, id: 'vault', frame: 0, body: { w: 16, h: 6 } });
-  b.npcs.push({ kind: 'banker', x: 128, y: 94, facing: 'down' });
+  b.npcs.push({ kind: 'banker', x: 128, y: 94, facing: 'down', talk: 'banker' });
   b.add(torch(48, 44), torch(208, 44), torch(96, 190), torch(160, 190));
   b.add(prop('barrel', 26, 72, { w: 12, h: 6 }), prop('crate', 230, 72, { w: 14, h: 6 }), prop('sack-grain', 26, 150, { w: 12, h: 5 }),
     prop('barrel-apples', 230, 150, { w: 12, h: 6 }), prop('flower-pot-red', 60, 64, { w: 8, h: 4 }), prop('flower-pot-red', 196, 64, { w: 8, h: 4 }));
@@ -340,9 +370,9 @@ export function buildBank(): MapDef {
   b.triggers.push({
     id: 'counter',
     zone: { x: 80, y: 106, w: 96, h: 36 },
-    prompt: 'Банкир: «Показать финтех-проект?»',
-    actionLabel: 'Смотреть',
-    action: { type: 'projects', buildingId: 'bank' },
+    prompt: 'Банкир: финтех-проект',
+    actionLabel: 'Поговорить',
+    action: { type: 'talk', talkId: 'banker' },
   });
   b.triggers.push({
     id: 'bank-exit',
@@ -385,7 +415,7 @@ export function buildClub(): MapDef {
   // тренер у демонстрационной доски; к нему от входа ведёт шахматная дорожка
   b.add({ key: 'props/wall-board', x: 128, y: 48 });
   b.add({ key: 'props/checker-rug', x: 128, y: 178, flat: true });
-  b.npcs.push({ kind: 'coach', x: 128, y: 84, facing: 'down' });
+  b.npcs.push({ kind: 'coach', x: 128, y: 84, facing: 'down', talk: 'coach' });
 
   // два игровых столика: за левым сидят двое, правый ждёт гостей
   const tables = [CLUB_TABLE, { x: 204, y: 124 }];
@@ -401,9 +431,16 @@ export function buildClub(): MapDef {
   b.triggers.push({
     id: 'coach',
     zone: { x: 100, y: 84, w: 56, h: 36 },
-    prompt: 'Поговорить с тренером',
+    prompt: 'Тренер: шахматный проект',
     actionLabel: 'Поговорить',
-    action: { type: 'projects', buildingId: 'chess-club' },
+    action: { type: 'talk', talkId: 'coach' },
+  });
+  b.triggers.push({
+    id: 'players',
+    zone: { x: CLUB_TABLE.x - 34, y: CLUB_TABLE.y - 4, w: 68, h: 28 },
+    prompt: 'Игроки за доской',
+    actionLabel: 'Спросить',
+    action: { type: 'talk', talkId: 'players' },
   });
   b.triggers.push({
     id: 'club-exit',
@@ -415,6 +452,84 @@ export function buildClub(): MapDef {
   });
   b.spawns.entrance = { x: 128, y: 166 };
   return b.build('Club', 'Шахматный клуб', 0.45);
+}
+
+// ---------------------------------------------------------------- кофейня
+
+/** Гостья за левым столиком: сидит, её рисует CafeScene. */
+export const CAFE_GUEST = { x: 35, y: 132 };
+
+export function buildCafe(): MapDef {
+  const W = 16;
+  const H = 12;
+  const b = new MapBuilder(W, H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const wall = y <= 2 || x === 0 || x === W - 1 || (y === H - 1 && x !== 7 && x !== 8);
+      if (wall) b.tile(x, y, x === 0 ? G.WALL_L : x === W - 1 ? G.WALL_R : G.WALL, true);
+      else b.tile(x, y, G.PLANKS);
+    }
+  }
+  b.tile(7, H - 1, G.DIRT[0]).tile(8, H - 1, G.DIRT[1]);
+
+  // стена с окнами, меню и банками зерна
+  b.add({ key: 'props/cafe-wall', x: 128, y: 48, flat: true });
+  for (const [key, x, y] of [['cafe-window', 38, 30], ['cafe-menu', 92, 30], ['cafe-shelf', 148, 29], ['cafe-window', 206, 30]] as const) {
+    b.add({ key: `props/${key}`, x, y, depthBias: -20 });
+  }
+  b.labels.push({ text: 'КОФЕЙНЯ', x: 128, y: 40, tone: 'gold' });
+
+  // стойка: бариста за ней, машина парит
+  b.add({ key: 'props/cafe-counter', x: 128, y: 102, body: { w: 110, h: 16, dy: -2 } });
+  b.add({ key: 'fx/steam', x: 92, y: 74, anim: 'steam', depthBias: 40 });
+  b.npcs.push({ kind: 'barista', x: 128, y: 78, facing: 'down', talk: 'barista' });
+
+  // глобус, где показаны все кофейные места
+  b.add({ key: 'props/globe', x: 214, y: 82, anim: 'globe-spin', id: 'globe', body: { w: 14, h: 6 }, light: { dx: 0, dy: -18, radius: 30, color: WARM, kind: 'window' } });
+
+  // столики
+  b.add({ key: 'props/cafe-rug', x: 128, y: 162, flat: true });
+  for (const x of [56, 202]) {
+    b.add({ key: 'props/cafe-table', x, y: 130, body: { w: 22, h: 8, dy: -2 } });
+    b.add({ key: 'props/stool', x: x - 21, y: 130, body: { w: 10, h: 5 } }, { key: 'props/stool', x: x + 21, y: 130, body: { w: 10, h: 5 } });
+    b.add({ key: 'fx/steam', x: x - 6, y: 113, anim: 'steam', depthBias: 30 });
+  }
+  b.add(prop('sack-grain', 28, 66, { w: 12, h: 5 }), prop('sack-grain', 42, 63, { w: 12, h: 5 }), prop('barrel', 234, 170, { w: 12, h: 6 }),
+    prop('flower-pot-red', 24, 170, { w: 8, h: 4 }), prop('flower-pot-red', 236, 68, { w: 8, h: 4 }), prop('crate', 40, 172, { w: 14, h: 6 }));
+  for (const x of [48, 128, 208]) b.add(hidden(x, 60, { light: { dx: 0, dy: -4, radius: 52, color: WARM, kind: 'lamp' } }));
+  b.npcs.push({ kind: 'cat', x: 160, y: 156, wander: 18 });
+
+  b.triggers.push({
+    id: 'barista',
+    zone: { x: 76, y: 102, w: 104, h: 26 },
+    prompt: 'Бариста: проект о кофе',
+    actionLabel: 'Поговорить',
+    action: { type: 'talk', talkId: 'barista' },
+  });
+  b.triggers.push({
+    id: 'globe',
+    zone: { x: 192, y: 76, w: 44, h: 32 },
+    prompt: 'Кофейный глобус',
+    actionLabel: 'Смотреть',
+    action: { type: 'projects', buildingId: 'cafe' },
+  });
+  b.triggers.push({
+    id: 'cafe-guest',
+    zone: { x: 18, y: 122, w: 64, h: 28 },
+    prompt: 'Гостья за столиком',
+    actionLabel: 'Поговорить',
+    action: { type: 'talk', talkId: 'guest' },
+  });
+  b.triggers.push({
+    id: 'cafe-exit',
+    zone: { x: 96, y: 152, w: 64, h: 40 },
+    enter: { x: 112, y: 182, w: 32, h: 12 },
+    prompt: 'Выход на площадь',
+    actionLabel: 'Выйти',
+    action: { type: 'door', target: 'Village', spawn: 'cafe', arriveDoor: 'cafe-door' },
+  });
+  b.spawns.entrance = { x: 128, y: 166 };
+  return b.build('Cafe', 'Кофейня', 0.45);
 }
 
 // ---------------------------------------------------------------- арена
