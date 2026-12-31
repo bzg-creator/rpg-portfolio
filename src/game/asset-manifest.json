@@ -51,7 +51,7 @@
   },
   "characters/cat": {
     "url": "assets/characters/cat.png",
-    "fw": 16,
+    "fw": 20,
     "fh": 16
   },
   "characters/chicken": {

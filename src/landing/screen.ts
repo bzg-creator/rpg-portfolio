@@ -154,7 +154,7 @@ export function drawScreen(
   const idle = Math.floor(t / 166) % 4;
   // старейшина у доски проектов, кошка у колодца
   sprite(a.elder, idle, 0, 344, 240);
-  sprite(a.cat, Math.floor(t / 250) % 5, 1, 284, 256, 16, 16, 15);
+  sprite(a.cat, Math.floor(t / 250) % 4, 1, 284, 256, 20, 16, 15);
   // жительница гуляет по площади
   const period = 9000;
   const ph = (t % period) / period;

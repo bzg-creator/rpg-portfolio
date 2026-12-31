@@ -48,10 +48,10 @@ export function createAnimations(scene: Phaser.Scene): void {
       addAnim(scene, `${who}-walk-${d}`, `characters/${who}`, range((i * 2 + 1) * CHAR_COLS, 6), 9);
     });
   }
-  // Кошка (5 кадров) и курица (4 кадра): ряды idle-left, idle-right, walk-left, walk-right
-  for (const [who, n] of [['cat', 5], ['chicken', 4]] as const) {
+  // Кошка (кадр 20×16) и курица (16×16), по 4 кадра: ряды idle-left, idle-right, walk-left, walk-right
+  for (const who of ['cat', 'chicken']) {
     ['idle-left', 'idle-right', 'walk-left', 'walk-right'].forEach((name, row) => {
-      addAnim(scene, `${who}-${name}`, `characters/${who}`, range(row * n, n), name.startsWith('idle') ? 4 : 8);
+      addAnim(scene, `${who}-${name}`, `characters/${who}`, range(row * 4, 4), name.startsWith('idle') ? 4 : 8);
     });
   }
   addAnim(scene, 'butterfly-blue', 'characters/butterflies', [0, 1], 8);

@@ -913,7 +913,7 @@ def main() -> None:
     save(recolor(ch / "villager" / "villager_sheet.png", [((260, 330, 0.25), (215, 1.0, 0.95)), ((19, 34, 0.6), (260, 0.35, 0.36))]), "characters/guest.png", 24, 32)
     save(recolor(ch / "child" / "child_sheet.png", [((0, 16, 0.58), (43, 1.05, 1.1)), ((345, 361, 0.55), (43, 1.05, 1.1)), ((30, 40, 0.65), (22, 0.7, 0.45))]), "characters/driver.png", 24, 32)
     a = SV / "animals"
-    save(rows_sheet([a / "cat_idle_left.png", a / "cat_idle_right.png", a / "cat_walk_left.png", a / "cat_walk_right.png"]), "characters/cat.png", 16, 16)
+    save(rows_sheet([a / "cat_idle_left.png", a / "cat_idle_right.png", a / "cat_walk_left.png", a / "cat_walk_right.png"]), "characters/cat.png", 20, 16)
     save(rows_sheet([a / "chicken_idle_left.png", a / "chicken_idle_right.png", a / "chicken_walk_left.png", a / "chicken_walk_right.png"]), "characters/chicken.png", 16, 16)
     save(rows_sheet([a / "butterfly_blue.png", a / "butterfly_pink.png"]), "characters/butterflies.png", 8, 8)
 
