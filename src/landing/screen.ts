@@ -4,7 +4,7 @@
  * то же время суток (сумерки). Поэтому, когда камера подъезжает и экран закрывает окно,
  * 3D-кадр и живая игра совпадают, и их можно растворить друг в друге без шва.
  *
- * Фон — настоящий снимок сцены Phaser без жителей (public/landing/village-dusk.png,
+ * Фон — настоящий снимок сцены Phaser без жителей (public/landing/village-dusk.webp,
  * scripts/capture-previews.mjs); поверх рисуются спрайты героя и жителей из public/assets
  * с их анимациями и мерцание огней.
  */
@@ -32,7 +32,7 @@ function img(src: string): Promise<HTMLImageElement> {
 
 export function loadScreenAssets(): Promise<ScreenAssets> {
   loading ??= Promise.all([
-    img(`${BASE}landing/village-dusk.png`),
+    img(`${BASE}landing/village-dusk.webp`),
     img(`${BASE}assets/characters/hero.png`),
     img(`${BASE}assets/characters/villager.png`),
     img(`${BASE}assets/characters/elder.png`),

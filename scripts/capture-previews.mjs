@@ -1,8 +1,8 @@
 /**
  * Снимки для лендинга (нужен запущенный dev-сервер: npm run dev):
- *  - public/landing/village-dusk.png — вся деревня в сумерках, 1 px = 1 px мира (640×480),
+ *  - public/landing/village-dusk.webp — вся деревня в сумерках, 1 px = 1 px мира (640×480),
  *    из неё рисуется экран ноутбука и слой входа;
- *  - public/landing/lite/{wide,narrow}-{back,side,front}.jpg + lite.json — облегчённый режим
+ *  - public/landing/lite/{wide,narrow}-{back,side,front}.webp + lite.json — облегчённый режим
  *    (без WebGL, Save-Data или по выбору посетителя): три ракурса стола, где на них дисплей и шахматы.
  * Запуск: node scripts/capture-previews.mjs [http://localhost:5180] [--desk-only] [--software]
  */
@@ -38,9 +38,9 @@ if (!process.argv.includes('--desk-only')) {
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, 0, 0, 640, 480);
-    return c.toDataURL('image/png').split(',')[1];
+    return c.toDataURL('image/webp', 1).split(',')[1]; // качество 1 — без потерь
   }, `data:image/png;base64,${shot.toString('base64')}`);
-  await writeFile(path.join(out, 'village-dusk.png'), Buffer.from(b64, 'base64'));
+  await writeFile(path.join(out, 'village-dusk.webp'), Buffer.from(b64, 'base64'));
   await page.close();
 }
 
@@ -75,12 +75,15 @@ if (!process.argv.includes('--desk-only')) {
     meta[set.name] = { w: Math.round(box.width * set.dpr), h: Math.round(box.height * set.dpr) };
     for (const [name, e] of frames) {
       // Читаем канвас сразу после отрисовки, до очистки буфера WebGL. HTML-кнопки в кадр не попадают.
-      const { r, jpeg } = await page.evaluate(({ e, quality }) => {
+      const { r, webp, jpeg } = await page.evaluate(({ e, quality }) => {
         const r = window.__desk.previewOrbit(e);
-        const jpeg = window.__desk.renderer.domElement.toDataURL('image/jpeg', quality / 100).split(',')[1];
-        return { r, jpeg };
+        const canvas = window.__desk.renderer.domElement;
+        const image = (type) => canvas.toDataURL(type, quality / 100).split(',')[1];
+        return { r, webp: image('image/webp'), jpeg: image('image/jpeg') };
       }, { e, quality: set.quality });
-      captures.push({ file: `${set.name}-${name}.jpg`, jpeg });
+      captures.push({ file: `${set.name}-${name}.webp`, image: webp });
+      // этот же кадр — картинка ссылки в мессенджерах (og:image в index.html), там нужен JPEG
+      if (set.name === 'wide' && name === 'front') captures.push({ file: 'wide-front.jpg', image: jpeg });
       const f = (v) => Math.round(v * 10000) / 10000;
       meta[set.name][name] = {
         screen: { x: f(r.screen.x / box.width), y: f(r.screen.y / box.height), w: f(r.screen.w / box.width), h: f(r.screen.h / box.height) },
@@ -92,8 +95,8 @@ if (!process.argv.includes('--desk-only')) {
     await ctx.close();
   }
   // Запись в public может вызвать перезагрузку Vite. Дождёмся всех ракурсов перед сохранением.
-  for (const { file, jpeg } of captures) {
-    await writeFile(path.join(out, 'lite', file), Buffer.from(jpeg, 'base64'));
+  for (const { file, image } of captures) {
+    await writeFile(path.join(out, 'lite', file), Buffer.from(image, 'base64'));
   }
   await writeFile(path.join(out, 'lite', 'lite.json'), `${JSON.stringify(meta, null, 2)}\n`);
 }

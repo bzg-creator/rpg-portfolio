@@ -4,11 +4,15 @@ import { displayName, displayRole, FALLBACK, PROFILE } from '../data/profile';
 import { hashFor, navigate } from '../site/router';
 import { Schemes } from '../schemes/SchemesSection';
 import { ProjectPicture } from '../ui/ProjectPicture';
+import { preloadDesk } from './deskAssets';
 import { VillageMap } from './VillageMap';
 import { WorkResults } from './WorkResults';
-import { liteDefault, saveLitePref, StaticDesk, type EnterRequest, type LiteView } from './StaticDesk';
+import { hasWebGL, liteDefault, saveLitePref, StaticDesk, type EnterRequest, type LiteView } from './StaticDesk';
 
-const DeskStage = lazy(() => import('./DeskStage'));
+const DeskStage = lazy(() => {
+  preloadDesk();
+  return import('./DeskStage');
+});
 const ChessLesson = lazy(() => import('../chess/ChessLesson'));
 
 const chess = PROJECTS.find((p) => p.id === 'chess')!;
@@ -78,7 +82,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
     e.preventDefault();
     onOpenCase(id);
   };
-  const [mode] = useState(liteDefault);
+  const [mode, setMode] = useState(liteDefault);
   /** Облегчённый режим: без three.js, три снимка стола. Без WebGL выбора нет. */
   const [lite, setLite] = useState(mode.lite);
   // 3D-сцена монтируется, только когда лендинг впервые на экране: прямая ссылка в деревню её не грузит
@@ -122,6 +126,12 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
       onPreload();
     }
     if (v === 'back') lastView = 'back';
+  };
+
+  /** 3D не запустилась: показываем снимки. Нет WebGL совсем — убираем и переключатель режима. */
+  const onFallback = () => {
+    setLite(true);
+    if (!hasWebGL()) setMode({ lite: true, forced: true });
   };
 
   const toggleLite = () => {
@@ -212,7 +222,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
               <StaticDesk visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} backSignal={backSignal} dock={dock} />
             ) : (
               <Suspense fallback={<div className="stage stage--loading" aria-busy="true"><span>Зажигаем лампу…</span></div>}>
-                <DeskStage visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} onFallback={() => setLite(true)} backSignal={backSignal} dock={dock} />
+                <DeskStage visible={visible} initialView={lastView} onViewChange={onView} onEnter={onEnter} onFallback={onFallback} backSignal={backSignal} dock={dock} />
               </Suspense>
             )}
           </div>
@@ -374,7 +384,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
         </section>
 
         <section id="contacts" className="section section--contacts" tabIndex={-1} aria-labelledby="contacts-title">
-          <img className="contacts__city" src={`${import.meta.env.BASE_URL}landing/astana-night.jpg`} alt="" loading="lazy" />
+          <img className="contacts__city" src={`${import.meta.env.BASE_URL}landing/astana-night.webp`} alt="" loading="lazy" />
           <h2 id="contacts-title" className="section__title section__title--small">Контакты</h2>
           {email && <a className="contacts__mail" href={`mailto:${email}`}>{email}</a>}
           <ul className="contacts">
@@ -396,7 +406,7 @@ export function Landing({ visible, onEnter, onOpenCase, onPrewarm, onPreload }: 
       </main>
 
       <footer className="site-footer">
-        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Ноутбук: Innerscene (CC0). Шахматные фигуры: Colin M.L. Burnett (CC BY-SA 3.0). Ночная Астана: <a href="https://commons.wikimedia.org/wiki/File:Night_at_Esil_District,_Astana_(P1190721).jpg" target="_blank" rel="noopener noreferrer">Matti Blume</a> (CC BY-SA 4.0), обработка. Снимок Земли: NASA.</span>
+        <span>Графика деревни: TheTogi (Starter Village). Слизень: Tiny Tileset. Предметы на столе: Poly Haven (CC0). Шахматные фигуры: Colin M.L. Burnett (CC BY-SA 3.0). Ночная Астана: <a href="https://commons.wikimedia.org/wiki/File:Night_at_Esil_District,_Astana_(P1190721).jpg" target="_blank" rel="noopener noreferrer">Matti Blume</a> (CC BY-SA 4.0), обработка. Снимок Земли: NASA.</span>
       </footer>
     </div>
   );

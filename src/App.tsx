@@ -4,12 +4,13 @@ import { syncClockTo } from './game/DayNight';
 import { Landing } from './landing/Landing';
 import type { EnterRequest } from './landing/StaticDesk';
 import { CaseDialog } from './site/CaseDialog';
-import { GameApp } from './site/GameApp';
 import { Portal } from './site/Portal';
-import { preloadGameImages } from './site/preload';
+import { loadGame, preloadGame } from './site/preload';
 import { backOr, navigate, useRoute } from './site/router';
 
 const Coffee = lazy(() => import('./site/Coffee'));
+/** Игра вместе с Phaser — отдельный файл: на лендинге он не нужен. */
+const GameApp = lazy(() => loadGame().then((m) => ({ default: m.GameApp })));
 
 /**
  * Корень сайта: лендинг со столом и одна игра поверх него.
@@ -116,15 +117,17 @@ export function App() {
         onEnter={enterGame}
         onOpenCase={(id) => navigate({ view: 'landing', caseId: id })}
         onPrewarm={() => setGameMounted(true)}
-        onPreload={preloadGameImages}
+        onPreload={preloadGame}
       />}
       {gameMounted && (
-        <GameApp
-          active={playing}
-          caseOpen={playing && route.caseId !== undefined}
-          onExit={() => backOr({ view: 'landing' })}
-          onOpenCase={(id) => navigate({ view: 'play', caseId: id })}
-        />
+        <Suspense fallback={null}>
+          <GameApp
+            active={playing}
+            caseOpen={playing && route.caseId !== undefined}
+            onExit={() => backOr({ view: 'landing' })}
+            onOpenCase={(id) => navigate({ view: 'play', caseId: id })}
+          />
+        </Suspense>
       )}
       {portal && (
         <Portal

@@ -37,25 +37,10 @@ await page.waitForTimeout(800);
 if (!lite) {
   // зазор между набором и ноутбуком в плане (м) и стоит ли доска на столе
   out.clearance = await page.evaluate(() => {
-    const scene = window.__desk.scene;
-    let laptop = null;
-    let chess = null;
-    scene.traverse((o) => {
-      if (o.name === 'Base' && !laptop) {
-        let r = o;
-        while (r.parent && r.parent !== scene) r = r.parent;
-        laptop = r;
-      }
-      if (o.isInstancedMesh && !chess) chess = o.parent;
-    });
-    const anyGeo = chess.children.find((c) => c.geometry).geometry;
-    anyGeo.computeBoundingBox();
-    const Box3 = anyGeo.boundingBox.constructor;
-    // габариты корпуса и крышки: без меша экрана и мелочей, они внутри
-    const lb = new Box3().setFromObject(laptop);
-        // рамка — самый широкий короб набора
-    const board = chess.children.filter((c) => c.isMesh && !c.isInstancedMesh && c.geometry.parameters?.depth > 0).sort((a, b) => b.geometry.parameters.width - a.geometry.parameters.width)[0];
-    const cb = new Box3().setFromObject(board);
+    const part = (name) => window.__desk.scene.getObjectByName(name);
+    const Box3 = part('Laptop').geometry.boundingBox.constructor;
+    const lb = new Box3().setFromObject(part('Laptop')).union(new Box3().setFromObject(part('Lid')));
+    const cb = new Box3().setFromObject(part('Chess'));
     const dx = Math.max(cb.min.x - lb.max.x, lb.min.x - cb.max.x);
     const dz = Math.max(cb.min.z - lb.max.z, lb.min.z - cb.max.z);
     return { gapX: +dx.toFixed(3), gapZ: +dz.toFixed(3), separate: dx > 0 || dz > 0, boardBottom: +cb.min.y.toFixed(4), deskTop: 0.75 };

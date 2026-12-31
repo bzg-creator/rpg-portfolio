@@ -228,7 +228,7 @@ html.is-playing body {
 .hero__note {
   max-width: 250px;
   margin: 0;
-  color: var(--l-muted);
+  color: var(--l-text);
   font-size: 1rem;
   line-height: 1.55;
 }
@@ -236,6 +236,17 @@ html.is-playing body {
 .hero__front {
   flex-direction: column;
   gap: 22px;
+}
+
+/* подпись читается поверх огней города */
+.hero__front::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: min(34vw, 560px);
+  background: radial-gradient(100% 25% at 0 33%, #0b0c12e0 35%, #0b0c1299 65%, transparent);
+  pointer-events: none;
 }
 
 .hero__back {
@@ -1092,7 +1103,8 @@ html.is-playing body {
     padding: 12px 12px 12px var(--l-pad);
   }
 
-  .hero__note {
+  .hero__note,
+  .hero__front::before {
     display: none;
   }
 

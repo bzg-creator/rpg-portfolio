@@ -43,10 +43,12 @@ export function hasWebGL(): boolean {
 /**
  * Почему по умолчанию облегчённый режим: нет WebGL (выбора нет), экономия трафика или слабое устройство.
  * ?lite / ?static — принудительно облегчённый, ?full — принудительно 3D (для служебных снимков).
+ * Здесь смотрим только, знает ли браузер WebGL 2: пробный контекст задержал бы первый кадр на 0,3–0,6 с.
+ * Если сцена потом не создастся, DeskStage вызовет onFallback, и лендинг проверит hasWebGL по-настоящему.
  */
 export function liteDefault(): { lite: boolean; forced: boolean } {
   const q = new URLSearchParams(location.search);
-  if (!hasWebGL()) return { lite: true, forced: true };
+  if (!('WebGL2RenderingContext' in window)) return { lite: true, forced: true };
   if (q.has('full')) return { lite: false, forced: false };
   if (q.has('lite') || q.has('static')) return { lite: true, forced: false };
   try {
@@ -406,7 +408,7 @@ export function StaticDesk({ visible, initialView, onViewChange, onEnter, backSi
     onEnter({ kind: 'grow', from: { x: b.left + screen.x, y: b.top + screen.y, w: screen.w, h: screen.h } });
   };
 
-  const src = (f: Frame, s: SetName) => `${BASE}${s}-${f}.jpg`;
+  const src = (f: Frame, s: SetName) => `${BASE}${s}-${f}.webp`;
 
   return (
     <div ref={wrapRef} className={`stage stage--lite stage--${view}`} data-view={view} data-mode="lite" data-testid="desk-stage">

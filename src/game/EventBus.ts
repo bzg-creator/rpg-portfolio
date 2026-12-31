@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import type { Phase } from './DayNight';
 
 /** Ключи сцен Phaser. */
@@ -48,17 +47,20 @@ export interface EventsMap {
 type EventKey = keyof EventsMap;
 type Handler<K extends EventKey> = (payload: EventsMap[K]) => void;
 
-const emitter = new Phaser.Events.EventEmitter();
+const handlers = new Map<EventKey, Set<(payload: never) => void>>();
 
-/** Типизированная обёртка над EventEmitter Phaser. `on` возвращает функцию отписки. */
+/** Шина событий без Phaser: ею пользуется и лендинг, а движок игры грузится только перед входом в деревню. `on` возвращает функцию отписки. */
 export const EventBus = {
   on<K extends EventKey>(event: K, handler: Handler<K>): () => void {
-    emitter.on(event, handler);
+    const list = handlers.get(event) ?? new Set();
+    handlers.set(event, list);
+    list.add(handler as (payload: never) => void);
     return () => {
-      emitter.off(event, handler);
+      list.delete(handler as (payload: never) => void);
     };
   },
   emit<K extends EventKey>(event: K, ...payload: [EventsMap[K]] extends [undefined] ? [] : [EventsMap[K]]): void {
-    emitter.emit(event, ...payload);
+    // копия: обработчик может отписаться посреди рассылки
+    for (const handler of [...(handlers.get(event) ?? [])]) (handler as (p?: unknown) => void)(payload[0]);
   },
 };

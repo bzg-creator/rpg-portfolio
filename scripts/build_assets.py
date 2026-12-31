@@ -887,19 +887,6 @@ def rows_sheet(paths: list[Path]) -> Image.Image:
     return out
 
 
-def landing_assets() -> None:
-    """3D-сцена лендинга: модель ноутбука (CC0, Innerscene) и шпон ореха (CC0, Poly Haven).
-    Пишется в public/landing/, не трогая снимки деревни, которые делает capture-previews.mjs."""
-    packs = ROOT / "asset-packs"
-    out = ROOT / "public" / "landing"
-    (out / "models").mkdir(parents=True, exist_ok=True)
-    (out / "textures").mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(packs / "innerscene-laptop" / "laptop.glb", out / "models" / "laptop.glb")
-    wal = packs / "polyhaven-american-walnut-veneer"
-    for name, quality in (("walnut_diff", 84), ("walnut_nor_gl", 92), ("walnut_rough", 80)):
-        Image.open(wal / f"{name}.jpg").save(out / "textures" / f"{name}.jpg", quality=quality, optimize=True)
-
-
 # ---------------------------------------------------------------- сборка
 
 def main() -> None:
@@ -995,7 +982,6 @@ def main() -> None:
 
     # Лицензии используемых наборов
     copy(ROOT / "asset-packs" / "starter-village" / "LICENSE.txt", "LICENSE-starter-village.txt")
-    landing_assets()
     MANIFEST_PATH.write_text(json.dumps(dict(sorted(MANIFEST.items())), indent=2) + "\n", encoding="utf-8")
     print(f"{len(MANIFEST)} textures -> public/assets, manifest -> src/game/asset-manifest.json")
 

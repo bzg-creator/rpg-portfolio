@@ -100,22 +100,10 @@ test.describe('«Сыграть в шахматы» на столе', () => {
 
     // доска стоит на столе и не задевает ноутбук
     const fit = await desk(page, (d) => {
-      let laptop: any = null;
-      d.scene.traverse((o: any) => {
-        if (o.name === 'Base' && !laptop) {
-          laptop = o;
-          while (laptop.parent && laptop.parent !== d.scene) laptop = laptop.parent;
-        }
-      });
-      const set = d.scene.children.find((o: any) => o.children?.some((c: any) => c.isInstancedMesh));
-      const g = set.children.find((c: any) => c.geometry).geometry;
-      g.computeBoundingBox();
-      const Box3 = g.boundingBox.constructor;
-      const frame = set.children
-        .filter((c: any) => c.isMesh && !c.isInstancedMesh && c.geometry.parameters?.depth > 0)
-        .sort((a: any, b: any) => b.geometry.parameters.width - a.geometry.parameters.width)[0];
-      const lb = new Box3().setFromObject(laptop);
-      const cb = new Box3().setFromObject(frame);
+      const part = (name: string) => d.scene.getObjectByName(name);
+      const Box3 = part('Laptop').geometry.boundingBox.constructor;
+      const lb = new Box3().setFromObject(part('Laptop')).union(new Box3().setFromObject(part('Lid')));
+      const cb = new Box3().setFromObject(part('Chess'));
       return { apart: cb.min.x > lb.max.x || cb.max.z < lb.min.z, bottom: cb.min.y, width: cb.max.x - cb.min.x };
     });
     expect(fit.apart).toBe(true);

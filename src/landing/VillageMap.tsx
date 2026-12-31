@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type MouseEvent, type ReactNode } from 'r
 import { getBuilding, PROJECTS, type Project } from '../data/projects';
 import { hashFor } from '../site/router';
 
-/** Снимок деревни (public/landing/village-dusk.png) в мировых пикселях. */
+/** Снимок деревни (public/landing/village-dusk.webp) в мировых пикселях. */
 const WORLD = { w: 640, h: 480 };
 /** Во сколько раз мир шире окна карты в покое. */
 const BASE = 1.25;
@@ -40,7 +40,7 @@ export function VillageMap({ onOpenCase, children }: Props) {
     <div className="village">
       <div className="village__map" aria-hidden="true">
         <div className="village__world" style={camera(spot ?? REST, spot ? ZOOM : 1)}>
-          <img src={`${import.meta.env.BASE_URL}landing/village-dusk.png`} alt="" loading="lazy" />
+          <img src={`${import.meta.env.BASE_URL}landing/village-dusk.webp`} alt="" loading="lazy" />
           {homes.map((p) => {
             const s = SPOTS[p.buildingId]!;
             return (

@@ -18,3 +18,5 @@ github-profile/
 !.env.example
 !.env.production
 var/
+
+__pycache__/

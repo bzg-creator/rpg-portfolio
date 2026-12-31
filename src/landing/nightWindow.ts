@@ -2,10 +2,10 @@ import * as THREE from 'three';
 
 /**
  * Окна комнаты: ночная Астана за стеклом. Город — фотография (Matti Blume, CC BY-SA 4.0, Wikimedia Commons),
- * обработана под зимнюю ночь: public/landing/astana-night.jpg. Снег, иней и отражение лампы считает шейдер стекла.
+ * обработана под зимнюю ночь: public/landing/astana-night.webp. Снег, иней и отражение лампы считает шейдер стекла.
  * Город стоит на DEPTH метров дальше стекла, поэтому при облёте он сдвигается относительно рамы.
  */
-const CITY = `${import.meta.env.BASE_URL}landing/astana-night.jpg`;
+const CITY = `${import.meta.env.BASE_URL}landing/astana-night.webp`;
 /** Доля ширины снимка на метр стекла и отношение сторон снимка: масштаб по вертикали тот же. */
 const ASPECT = 2816 / 1436;
 
@@ -108,15 +108,22 @@ export interface CityView {
   depth?: number;
 }
 
-/** Окно w × h метров, центр в начале координат группы, смотрит на +Z. bars — вертикальные перекладины, flake — размер хлопьев. */
-export function createNightWindow(w: number, h: number, view: CityView, bars: number, flake = 1): NightWindow {
+/** Окно w × h метров, центр в начале координат группы, смотрит на +Z. flake — размер хлопьев. Рама и подоконник — в модели комнаты (deskModel.ts). */
+export function createNightWindow(w: number, h: number, view: CityView, flake = 1): NightWindow {
   if (!cityTexture) {
-    const loader = new THREE.TextureLoader();
-    cityReady = new Promise((done) => {
-      cityTexture = loader.load(CITY, done, undefined, done);
-    });
-    cityTexture!.colorSpace = THREE.SRGBColorSpace;
-    cityTexture!.anisotropy = 8;
+    const city = new THREE.Texture();
+    city.colorSpace = THREE.SRGBColorSpace;
+    city.anisotropy = 8;
+    city.flipY = false; // ImageBitmap переворачиваем при декодировании, вне главного потока
+    cityTexture = city;
+    cityReady = new THREE.ImageBitmapLoader()
+      .setOptions({ imageOrientation: 'flipY', colorSpaceConversion: 'none' })
+      .loadAsync(CITY)
+      .then((bitmap) => {
+        city.image = bitmap;
+        city.needsUpdate = true;
+      })
+      .catch(() => undefined);
   }
   cityUsers++;
   const group = new THREE.Group();
@@ -139,19 +146,6 @@ export function createNightWindow(w: number, h: number, view: CityView, bars: nu
     }),
   );
   group.add(glass);
-  const frame = new THREE.MeshStandardMaterial({ color: 0x1b1816, roughness: 0.65 });
-  const bar = (bw: number, bh: number, x: number, y: number, d = 0.05) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, d), frame);
-    m.position.set(x, y, d / 2);
-    group.add(m);
-  };
-  bar(w + 0.08, 0.04, 0, h / 2);
-  bar(0.04, h, -w / 2, 0);
-  bar(0.04, h, w / 2, 0);
-  for (let i = 1; i <= bars; i++) bar(0.024, h, -w / 2 + (w * i) / (bars + 1), 0, 0.035);
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.035, 0.16), new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.7 }));
-  sill.position.set(0, -h / 2 - 0.01, 0.08);
-  group.add(sill);
   return {
     group,
     snow: (seconds) => {
